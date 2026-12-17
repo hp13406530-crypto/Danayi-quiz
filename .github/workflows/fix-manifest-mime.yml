@@ -1,0 +1,50 @@
+name: Fix manifest MIME type for Chrome PWA install
+on:
+  push:
+    paths:
+      - ".github/workflows/fix-manifest-mime.yml"
+      - "quiz_adventure_pwa_v0_3.zip"
+permissions:
+  contents: write
+jobs:
+  patch-manifest:
+    if: github.event.head_commit.message != 'Fix manifest MIME type for Chrome PWA install'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename web manifest to JSON MIME type
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf work && mkdir work
+          unzip -q quiz_adventure_pwa_v0_3.zip -d work
+          cd work/quiz_adventure_pwa
+          test -f manifest.webmanifest
+          mv manifest.webmanifest manifest.json
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("index.html")
+          s=p.read_text(encoding="utf-8")
+          if 'manifest.webmanifest' not in s:
+              raise SystemExit("Manifest link not found in index.html")
+          p.write_text(s.replace('manifest.webmanifest','manifest.json'),encoding="utf-8")
+          p=Path("sw.js")
+          s=p.read_text(encoding="utf-8")
+          if 'manifest.webmanifest' not in s:
+              raise SystemExit("Manifest cache reference not found in sw.js")
+          s=s.replace('manifest.webmanifest','manifest.json')
+          s=s.replace('danayi-pwa-v08-install-refresh-20261217','danayi-pwa-v09-manifest-json-20261217')
+          p.write_text(s,encoding="utf-8")
+          PY
+          cd ../..
+          rm -f quiz_adventure_pwa_v0_3.zip
+          zip -qr quiz_adventure_pwa_v0_3.zip quiz_adventure_pwa
+          unzip -t quiz_adventure_pwa_v0_3.zip
+      - name: Commit patched archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quiz_adventure_pwa_v0_3.zip
+          if git diff --cached --quiet; then echo "No archive changes"; exit 0; fi
+          git commit -m "Fix manifest MIME type for Chrome PWA install"
+          git push
