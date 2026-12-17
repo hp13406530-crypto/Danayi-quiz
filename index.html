@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="description" content="بازی پرسش و پاسخ تصویری و گروهی برای کودکان پیش‌دبستانی و دانش‌آموزان">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="با دانایی؛ دانا شو">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>با دانایی؛ دانا شو</title>
+  <style>
+    :root{--purple:#6c5ce7;--pink:#fd79a8;--yellow:#ffe66d;--blue:#74b9ff;--green:#55efc4;--ink:#28304a;--paper:#fff;--muted:#667085}
+    *{box-sizing:border-box} body{margin:0;font-family:Tahoma,"Vazirmatn",sans-serif;background:linear-gradient(145deg,#fff1f7,#eaf5ff 48%,#f0fff8);color:var(--ink);min-height:100vh}
+    button,input{font:inherit} button{cursor:pointer;border:0;border-radius:16px;padding:13px 18px;font-weight:700;transition:.15s transform,.15s filter}button:active{transform:scale(.97)}
+    .wrap{max-width:980px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:clamp(18px,4vw,27px)}.logo{width:48px;height:48px;border-radius:16px;background:var(--yellow);display:grid;place-items:center;font-size:28px;box-shadow:0 5px 0 #e7c84e}
+    .pill{background:#fff;padding:9px 13px;border-radius:99px;font-size:13px;box-shadow:0 4px 14px #25385812}
+    .panel{background:#ffffffed;border:2px solid #fff;border-radius:26px;padding:clamp(18px,4vw,30px);box-shadow:0 14px 35px #44557716;margin:14px 0}
+    h1{font-size:clamp(26px,6vw,42px);margin:8px 0 12px;line-height:1.5}h2{font-size:23px;margin:0 0 14px}p{line-height:1.9;color:#58617a}
+    .hero{text-align:center;background:linear-gradient(135deg,#fff,#fff6d8);overflow:hidden;position:relative}
+    .hero .mascot{font-size:72px;display:block;margin:4px auto 0;filter:drop-shadow(0 7px 0 #f3d87c)}
+    .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+    input{width:100%;padding:15px 16px;border:2px solid #e4e8f4;border-radius:15px;background:#fff;outline:none;color:var(--ink)}input:focus{border-color:var(--purple)}
+    .primary{background:var(--purple);color:white;box-shadow:0 5px 0 #5142bd}.secondary{background:var(--yellow);color:#594700;box-shadow:0 5px 0 #e4c64d}.soft{background:#edf0ff;color:#5142bd}.danger{background:#ffe5ec;color:#b83259}
+    .hidden{display:none!important}.hint{font-size:13px;color:var(--muted)}.players{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}.player{background:#f1f3ff;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:700}.player.me{background:#fff1c8}
+    .category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.cat{border-radius:16px;padding:13px 10px;text-align:center;background:#f4f6ff;font-size:14px;font-weight:700}.cat span{display:block;font-size:26px;margin-bottom:6px}
+    .question-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.progress{height:12px;background:#edf0f7;border-radius:99px;overflow:hidden;margin:12px 0 20px}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--purple));transition:width .25s}
+    .question{font-size:clamp(20px,4vw,28px);font-weight:900;line-height:1.9;margin:15px 0}.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.answer{background:#f2f5ff;border:2px solid transparent;text-align:right;min-height:68px;color:var(--ink);line-height:1.6}.answer:hover{border-color:#a29bfe}.answer:disabled{opacity:.72;cursor:default}
+    .answer.correct{background:#d7fff1;border-color:#00b894}.answer.wrong{background:#ffe1e8;border-color:#e84393}.feedback{font-weight:700;min-height:30px;margin:12px 0}
+    .leader{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.leader div{padding:9px 12px;background:#f7f8ff;border-radius:12px}.rank{font-weight:900;color:var(--purple)}
+    .footer{text-align:center;color:#8b92a8;font-size:12px;padding:18px}.status{font-size:13px;padding:7px 11px;border-radius:99px;background:#e8fff5;color:#087e5b}.status.off{background:#fff0d9;color:#936000}
+    .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#28304a;color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px #0002;z-index:10;max-width:90vw;text-align:center}
+    @media(max-width:600px){.answers{grid-template-columns:1fr}.top{align-items:flex-start}.panel{border-radius:21px}.wrap{padding:12px}.row button{min-width:100%}}
+
+    /* Dual-age PWA visual system */
+    :root{--bg1:#f2f6ff;--bg2:#e8f4ff;--surface:#ffffff;--surface2:#f6f8ff;--ink:#17243d;--muted:#697894;--accent:#536dfe;--accent2:#18b6c9;--line:#e4eaf5;--shadow:0 18px 48px rgba(27,48,91,.10);--radius:24px}
+    body{background:radial-gradient(circle at 8% 0%,rgba(83,109,254,.15),transparent 30%),radial-gradient(circle at 100% 20%,rgba(24,182,201,.13),transparent 28%),linear-gradient(145deg,var(--bg1),var(--bg2));color:var(--ink);font-family:Tahoma,"Vazirmatn",sans-serif;transition:background .3s ease}
+    body.age-under7{--bg1:#fff2f8;--bg2:#eafaff;--surface:#fff;--surface2:#fff8e8;--ink:#46335e;--muted:#806f91;--accent:#ff6fae;--accent2:#35c9c0;--line:#f6ddec;--shadow:0 16px 38px rgba(170,94,154,.13);--radius:28px;background:radial-gradient(circle at 8% 5%,#ffe0ed 0,transparent 32%),radial-gradient(circle at 100% 18%,#d9f9ff 0,transparent 30%),linear-gradient(145deg,#fff3f8,#f1fbff)}
+    .wrap{max-width:920px;padding:clamp(12px,3vw,26px);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+    .top{position:sticky;top:0;z-index:5;padding:10px 0 14px;margin:0 0 12px;background:linear-gradient(180deg,var(--bg1) 78%,transparent);backdrop-filter:blur(12px)}
+    .brand{font-size:clamp(17px,4vw,24px);letter-spacing:-.4px}.logo{width:50px;height:50px;border-radius:17px;background:linear-gradient(145deg,var(--accent),var(--accent2));box-shadow:0 7px 0 color-mix(in srgb,var(--accent) 60%,#17243d);color:#fff}
+    .pill{background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 18px rgba(20,38,75,.06);font-weight:800}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,4vw,30px);box-shadow:var(--shadow);margin:14px 0;position:relative;overflow:hidden}
+    .hero{background:linear-gradient(145deg,var(--surface),var(--surface2));text-align:center;border:1px solid var(--line)}
+    .hero:before{content:"";position:absolute;width:190px;height:190px;border-radius:50%;background:color-mix(in srgb,var(--accent) 12%,transparent);top:-110px;right:-65px;pointer-events:none}
+    .hero:after{content:"";position:absolute;width:140px;height:140px;border-radius:50%;background:color-mix(in srgb,var(--accent2) 12%,transparent);bottom:-95px;left:-35px;pointer-events:none}
+    .hero>*{position:relative;z-index:1}.hero .mascot{font-size:clamp(62px,13vw,88px);filter:drop-shadow(0 10px 10px rgba(34,54,94,.12));margin:4px auto 8px}
+    h1{font-size:clamp(25px,6vw,40px);font-weight:900;letter-spacing:-.8px;line-height:1.55;color:var(--ink)}h2{font-size:clamp(19px,4vw,24px);font-weight:900;color:var(--ink)}p{color:var(--muted);line-height:2}
+    button{min-height:48px;border-radius:16px;font-weight:900;box-shadow:none;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}button:hover{filter:brightness(1.03);box-shadow:0 7px 18px rgba(31,48,89,.10)}button:active{transform:translateY(2px) scale(.99)}
+    .primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#273caa));color:#fff;box-shadow:0 5px 0 color-mix(in srgb,var(--accent) 68%,#26346b)}
+    .secondary{background:linear-gradient(135deg,#ffe38a,#ffc95e);color:#654500;box-shadow:0 5px 0 #e3b54c}.soft{background:var(--surface2);color:var(--accent);border:1px solid var(--line)}.danger{background:#fff0f2;color:#b83259}
+    input,select{width:100%;min-height:50px;padding:13px 15px;border:1.5px solid var(--line)!important;border-radius:15px!important;background:var(--surface)!important;color:var(--ink)!important;font:inherit;outline:none;box-shadow:inset 0 1px 2px rgba(20,40,80,.025);margin:8px 0 14px}input:focus,select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent)}label{display:block;font-weight:900;color:var(--ink);margin-top:8px}
+    .category-grid{grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:11px}.cat{background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:16px 10px;color:var(--ink);font-weight:800;transition:transform .18s ease}.cat span{font-size:29px}.cat:hover{transform:translateY(-3px)}
+    .question-head{gap:9px}.question-head .pill{padding:10px 13px}.progress{height:10px;background:var(--surface2);border:1px solid var(--line);margin:15px 0 20px}.bar{background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}
+    .question{font-size:clamp(20px,4.7vw,29px);line-height:1.9;color:var(--ink);font-weight:900;padding:8px 2px}.answers{gap:12px}.answer{background:var(--surface2);border:1.5px solid var(--line);border-radius:17px;min-height:66px;padding:14px 16px;font-size:16px;font-weight:800;color:var(--ink)}.answer:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}.answer.correct{background:#e5fff4;border-color:#1bb981;color:#08734e}.answer.wrong{background:#fff0f2;border-color:#f06b8b;color:#a52d4e}
+    .player{background:var(--surface2);border:1px solid var(--line);border-radius:14px;color:var(--ink)}.player.me{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}.leader div{background:var(--surface2);border:1px solid var(--line);color:var(--ink)}.rank{color:var(--accent)}
+    .status{font-weight:900}.footer{color:var(--muted);opacity:.85;padding:24px 12px}.toast{bottom:calc(18px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.16)}
+    body.age-under7 .logo{background:linear-gradient(145deg,#ff79b5,#ffc65e);box-shadow:0 6px 0 #e59b86}
+    body.age-under7 .primary{background:linear-gradient(135deg,#ff70ae,#ff9b70);box-shadow:0 5px 0 #df668f}
+    body.age-under7 .hero{background:linear-gradient(145deg,#fff,#fff1f7 58%,#eaffff)}
+    body.age-under7 .cat{border-radius:22px;background:linear-gradient(145deg,#fff8fc,#f1fcff)}
+    @media(max-width:600px){.wrap{padding:10px 12px 24px}.top{margin-bottom:8px}.panel{border-radius:21px;padding:18px 16px}.row{gap:10px}.row>*{min-width:100%}.answers{grid-template-columns:1fr}.question-head{justify-content:flex-start}.question-head .pill{font-size:12px}.brand{gap:8px}.logo{width:44px;height:44px;border-radius:15px}}
+    @media(min-width:700px){.hero{padding-top:32px;padding-bottom:32px}.category-grid{grid-template-columns:repeat(4,1fr)}}
+
+    .dedication{margin:18px auto 16px;max-width:680px;background:linear-gradient(135deg,#fff0f7,#fff8d9 55%,#e8fbff);border:2px solid #ffd3e7;border-radius:24px;color:#8b3568;font-weight:900;font-size:clamp(16px,3.8vw,21px);line-height:2;text-align:center;box-shadow:0 10px 24px rgba(227,113,166,.15);padding:17px 18px}
+    .install-guide{margin:18px auto 4px;max-width:680px;text-align:right;background:linear-gradient(145deg,#f1f7ff,#f7f0ff);border:2px solid #dce5ff;border-radius:22px;padding:18px 20px;color:#27385f;box-shadow:0 10px 25px rgba(68,95,160,.10);font-size:15px;line-height:2}
+    .install-guide strong{display:block;color:#4b45ad;font-size:18px;margin-bottom:8px}.install-guide p{margin:7px 0;color:#455475}.install-guide ol{padding-right:22px;margin:8px 0}.install-guide li{padding:3px 0;color:#34415f}.install-guide .hint{font-size:13px;color:#64718b}
+    .hero .mascot{display:block;width:min(64vw,230px);height:auto;max-height:230px;object-fit:contain;border-radius:28px;margin:2px auto 10px;filter:drop-shadow(0 10px 14px rgba(34,54,94,.16))}
+    body.age-under7 .question{font-size:clamp(22px,5vw,30px);background:#fff7df;border:2px solid #ffe4a6;border-radius:18px;padding:12px 15px}
+    body.age-under7 #visualPrompt{font-size:clamp(48px,12vw,82px)!important;background:linear-gradient(135deg,#fff7df,#effbff)!important;border:2px dashed #ffd68a}
+    @media(max-width:600px){.dedication{padding:14px 12px}.install-guide{padding:15px 14px;font-size:14px}.install-guide strong{font-size:17px}}
+
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+    
+  </style>
+</head>
+<body class="age-over8">
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">✨</div><span>با دانایی؛ دانا شو</span></div>
+    <div class="pill" id="connectionPill">حالت تمرینی</div>
+  </header>
+
+  <section id="homeScreen">
+    <div class="panel hero">
+      <img class="mascot mascot-girl" src="./icon-512.png" alt="دخترک و پسرک دانایی">
+      <h1>با دانایی؛ دانا شو</h1>
+      <div class="panel dedication" aria-label="تقدیم بازی">این بازی به پیشنهاد دخترک عزیزم، یاسی جون طراحی شد. 💗</div>
+      <p>با دوستانت رقابت کن، سؤال‌ها را جواب بده و ستاره‌های دانایی جمع کن!</p>
+      <div class="row" style="max-width:560px;margin:20px auto 0">
+        <button class="primary" id="installBtn">📲 نصب بازی روی گوشی</button>
+        <button class="secondary" id="playNoInstall">▶ ورود بدون نصب</button>
+      </div>
+      <div class="install-guide" aria-label="راهنمای نصب بازی">
+        <strong>📌 راهنمای نصب بازی</strong>
+        <p>پیش‌نیاز نصب: مرورگر <bdi>Google Chrome</bdi> باید روی گوشی نصب باشد.</p>
+        <ol><li>این صفحه را با Chrome و از نشانی امن HTTPS باز کن.</li><li>دکمه «نصب بازی روی گوشی» را بزن؛ یا از منوی سه‌نقطه Chrome گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کن.</li><li>در پیام تأیید، گزینه «نصب» یا «افزودن» را بزن.</li></ol>
+        <p class="hint">اگر Chrome نصب نیست، ابتدا آن را از فروشگاه برنامه گوشی نصب و سپس همین نشانی بازی را در Chrome باز کن. ورود بدون نصب نیز امکان‌پذیر است.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>🎨 دنیای سؤال‌ها</h2>
+      <div class="category-grid">
+        <div class="cat"><span>🧩</span>هوش و معما</div><div class="cat"><span>➗</span>ریاضی</div>
+        <div class="cat"><span>🔬</span>علوم</div><div class="cat"><span>📚</span>فارسی</div><div class="cat"><span>🕌</span>دینی</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="joinScreen" class="hidden">
+    <div class="panel">
+      <h2>👋 به جمع بازیکنان خوش آمدی!</h2>
+      <label for="ageGroup">رده سنی بازیکن را انتخاب کن</label>
+      <select id="ageGroup" style="width:100%;padding:15px 16px;border:2px solid #e4e8f4;border-radius:15px;background:#fff;color:var(--ink);font:inherit;margin:8px 0 14px">
+        <option value="under7">🧸 رده سنی زیر ۷ سال</option>
+        <option value="over8" selected>🚀 رده سنی بالای ۸ سال</option>
+      </select>
+      <p class="hint" id="ageHint">برای گروه زیر ۷ سال، پرسش‌ها کوتاه، تصویری و با جمله‌های ساده هستند.</p>
+      <label for="playerName">نامی که دوستانت می‌بینند</label>
+      <input id="playerName" maxlength="18" placeholder="مثلاً آرش" autocomplete="nickname">
+      <div style="height:12px"></div>
+      <label for="roomCode">کد اتاق (برای بازی گروهی)</label>
+      <input id="roomCode" maxlength="8" placeholder="مثلاً 123456" inputmode="numeric">
+      <p class="hint">برای ساخت اتاق جدید، کد دلخواه وارد کن؛ دوستانت هم همان کد را وارد کنند. برای بازی تمرینی، کد را خالی بگذار.</p>
+      <div class="row"><button class="primary" id="joinBtn">ورود به بازی</button><button class="soft" id="backHome">بازگشت</button></div>
+      <p class="hint" id="setupHint">بازی گروهی آنلاین پس از تنظیم اتصال سرور فعال می‌شود. حالت تمرینی بدون اینترنت هم کار می‌کند.</p>
+    </div>
+  </section>
+
+  <section id="lobbyScreen" class="hidden">
+    <div class="panel">
+      <div class="question-head"><h2>🏡 اتاق بازیکنان</h2><span class="status off" id="roomStatus">تمرینی / محلی</span></div>
+      <p>کد اتاق: <strong id="roomCodeLabel">—</strong> <button class="soft" id="copyRoom" style="padding:7px 11px">کپی کد</button></p>
+      <p>بازیکنان حاضر:</p><div class="players" id="playerList"></div>
+      <div class="row"><button class="primary" id="startBtn">🚀 شروع مسابقه</button><button class="soft" id="leaveBtn">خروج از اتاق</button></div>
+      <p class="hint">هر دوره بازی ۶۰ سؤال دارد. هر پاسخ درست ۱۰ امتیاز دارد.</p>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="hidden">
+    <div class="panel">
+      <div class="question-head"><span class="pill" id="questionCounter">سؤال ۱ از ۶۰</span><span class="pill" id="categoryLabel">🧩 هوش</span><span class="pill" id="timerLabel">⏳ ۲۰ ثانیه</span></div>
+      <div class="progress"><div class="bar" id="progressBar"></div></div>
+      <div class="question" id="questionText"></div>
+      <div id="visualPrompt" class="hidden" style="font-size:clamp(48px,13vw,88px);text-align:center;line-height:1.5;padding:10px;background:#fff8df;border-radius:20px;margin:12px 0" aria-label="تصویر سؤال"></div>
+      <div class="answers" id="answerButtons"></div>
+      <div class="feedback" id="feedback"></div>
+      <p class="hint" id="gameHint">امتیاز برای پاسخ درست: ۱۰</p>
+    </div>
+    <div class="panel">
+      <h2>🏆 جدول امتیازها</h2><div id="liveScores"></div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="hidden">
+    <div class="panel hero">
+      <span class="mascot">🏆🎉</span><h1>مسابقه تمام شد!</h1>
+      <p id="resultMessage">آفرین به همه بازیکنان!</p>
+      <h2 id="myFinalScore"></h2>
+      <div id="finalScores"></div>
+      <div class="row"><button class="primary" id="playAgain">🔁 مسابقه دوباره</button><button class="soft" id="backLobby">بازگشت به اتاق</button></div>
+    </div>
+  </section>
+  <div class="footer">ماجراجویی دانایی • نسخه آزمایشی ۰٫۳ • دو رده سنی کودک و نوجوان</div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+
+
+const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
+const QUESTIONS = [
+['هوش و منطق','🧩','اگر امروز سه‌شنبه باشد، ۱۰ روز دیگر چه روزی است؟',['جمعه','شنبه','یکشنبه','دوشنبه'],1],
+['هوش و منطق','🧩','عدد بعدی در الگو چیست؟ ۲، ۴، ۸، ۱۶، ...',['۱۸','۲۴','۳۲','۳۰'],2],
+['هوش و منطق','🧩','کدام مورد با بقیه متفاوت است؟',['سیب','موز','هویج','انگور'],2],
+['هوش و منطق','🧩','اگر همه پرندگان بال دارند و گنجشک پرنده است، گنجشک چه دارد؟',['باله','بال','شاخ','سم'],1],
+['هوش و منطق','🧩','کدام شکل چهار ضلع مساوی دارد؟',['مستطیل معمولی','مثلث','مربع','دایره'],2],
+['هوش و منطق','🧩','یک ساعت ۳:۰۰ را نشان می‌دهد. زاویه عقربه‌ها چند درجه است؟',['۴۵','۹۰','۱۸۰','۳۶۰'],1],
+['هوش و منطق','🧩','اگر ۵ گربه در ۵ دقیقه ۵ موش بگیرند، ۱ گربه در ۵ دقیقه چند موش می‌گیرد؟',['۱','۵','۲۵','۱۰'],0],
+['هوش و منطق','🧩','کدام واژه از نظر ترتیب الفبا زودتر می‌آید؟',['باران','آسمان','دریا','کتاب'],1],
+['هوش و منطق','🧩','الگو را کامل کن: قرمز، آبی، قرمز، آبی، ...',['سبز','قرمز','زرد','آبی'],1],
+['ریاضی','➗','حاصل ۱۲ × ۸ کدام است؟',['۸۶','۹۶','۱۰۶','۹۸'],1],
+['ریاضی','➗','سه‌چهارمِ عدد ۲۰ چند می‌شود؟',['۱۰','۱۲','۱۵','۱۸'],2],
+['ریاضی','➗','محیط مربعی با ضلع ۶ سانتی‌متر چقدر است؟',['۱۲','۱۸','۲۴','۳۶'],2],
+['ریاضی','➗','عدد ۳۵۰ به نزدیک‌ترین صدگان گرد شود، چه می‌شود؟',['۳۰۰','۳۵۰','۴۰۰','۵۰۰'],2],
+['ریاضی','➗','کدام کسر بزرگ‌تر است؟',['۱/۲','۱/۳','۱/۴','۱/۵'],0],
+['ریاضی','➗','اگر ۴ دفتر هرکدام ۲۵ هزار تومان باشد، قیمت کل چقدر است؟',['۵۰ هزار','۷۵ هزار','۱۰۰ هزار','۱۲۵ هزار'],2],
+['ریاضی','➗','حاصل ۱۴۴ ÷ ۱۲ چند است؟',['۱۰','۱۱','۱۲','۱۴'],2],
+['ریاضی','➗','یک مستطیل طول ۹ و عرض ۴ دارد. مساحت آن چند است؟',['۱۳','۲۶','۳۶','۴۰'],2],
+['ریاضی','➗','عدد رومی X نشان‌دهنده کدام عدد است؟',['۵','۱۰','۱۵','۲۰'],1],
+['ریاضی','➗','اگر ۲۵ درصد یک عدد ۲۰ باشد، آن عدد چیست؟',['۴۰','۶۰','۸۰','۱۰۰'],2],
+['علوم','🔬','کدام سیاره به سیاره سرخ معروف است؟',['زهره','مریخ','مشتری','عطارد'],1],
+['علوم','🔬','بزرگ‌ترین اقیانوس زمین کدام است؟',['اطلس','هند','آرام','منجمد شمالی'],2],
+['علوم','🔬','کدام گاز برای تنفس انسان ضروری است؟',['اکسیژن','نیتروژن','هیدروژن','هلیوم'],0],
+['علوم','🔬','مرکز منظومه شمسی چیست؟',['زمین','ماه','خورشید','مریخ'],2],
+['علوم','🔬','کدام جانور پستاندار تخم‌گذار است؟',['گربه','پلاتی‌پوس','اسب','دلفین'],1],
+['علوم','🔬','نیرویی که اجسام را به سوی زمین می‌کشد چیست؟',['اصطکاک','گرانش','مغناطیس','فشار'],1],
+['علوم','🔬','کدام وسیله برای دیدن اجرام بسیار دور آسمان است؟',['میکروسکوپ','تلسکوپ','دماسنج','قطب‌نما'],1],
+['علوم','🔬','آب در فشار معمولی در چند درجه سانتی‌گراد می‌جوشد؟',['۰','۵۰','۱۰۰','۱۵۰'],2],
+['علوم','🔬','کدام فلز در دمای اتاق مایع است؟',['آهن','مس','جیوه','آلومینیوم'],2],
+['فارسی','📚','هم‌معنی واژه «خوشحال» کدام است؟',['اندوهگین','شادمان','خسته','آرام'],1],
+['فارسی','📚','کدام واژه جمع «دانش‌آموز» است؟',['دانش‌آموزان','دانش‌آموزی','دانش‌آموزک','دانش‌آموزانه'],0],
+['فارسی','📚','در جمله «پرنده زیبا آواز می‌خواند»، فعل کدام است؟',['پرنده','زیبا','آواز','می‌خواند'],3],
+['فارسی','📚','کدام واژه درست نوشته شده است؟',['مسعول','مسئول','مسوولل','مسئل'],1],
+['فارسی','📚','متضاد واژه «آغاز» چیست؟',['شروع','ابتدا','پایان','شروع‌کننده'],2],
+['فارسی','📚','کدام گزینه یک صفت است؟',['دویدن','زیبا','کتاب','مدرسه'],1],
+['فارسی','📚','در کدام گزینه نشانه پرسش درست به کار رفته است؟',['امروز هوا خوب است؟','چه روز زیبایی!؟','کجا می‌روی؟','سلام؟ خداحافظ.'],2],
+['فارسی','📚','کدام واژه هم‌خانواده «علم» است؟',['عالم','قلم','سلام','عسل'],0],
+['فارسی','📚','شاعر شاهنامه کیست؟',['حافظ','سعدی','فردوسی','مولوی'],2],
+['علوم','🌱','گیاه بیشتر آب را از کدام بخش جذب می‌کند؟',['برگ','ریشه','گل','میوه'],1],
+['علوم','🌱','تبدیل آب مایع به بخار چه نام دارد؟',['انجماد','ذوب','تبخیر','میعان'],2],
+['علوم','🌱','کدام اندام خون را در بدن پمپ می‌کند؟',['مغز','ریه','قلب','معده'],2],
+['علوم','🌱','کدام ماده آهن‌ربا را جذب می‌کند؟',['چوب','پلاستیک','آهن','کاغذ'],2],
+['علوم','🌱','کدام بخش گیاه معمولاً غذاسازی می‌کند؟',['ریشه','برگ','ساقه','دانه'],1],
+['علوم','🌱','کدام یک منبع انرژی تجدیدپذیر است؟',['زغال‌سنگ','نفت','انرژی خورشیدی','گاز طبیعی'],2],
+['علوم','🌱','حالت جامد آب چیست؟',['بخار','یخ','باران','شبنم'],1],
+['علوم','🌱','کدام عضو بدن برای دیدن است؟',['گوش','بینی','چشم','زبان'],2],
+['علوم','🌱','کدام جانور دگردیسی دارد؟',['گربه','پروانه','گاو','گنجشک'],1],
+['دینی','🕌','کتاب آسمانی مسلمانان چیست؟',['تورات','انجیل','قرآن','زبور'],2],
+['دینی','🕌','پیامبر اسلام (ص) در کدام شهر به دنیا آمدند؟',['مدینه','مکه','قدس','کوفه'],1],
+['دینی','🕌','نمازهای واجب روزانه چند نوبت هستند؟',['۳','۴','۵','۶'],2],
+['دینی','🕌','ماه روزه‌داری مسلمانان چه نام دارد؟',['محرم','رمضان','شوال','رجب'],1],
+['دینی','🕌','کدام رفتار از کارهای نیک به شمار می‌رود؟',['دروغ‌گویی','امانت‌داری','تمسخر دیگران','آزار حیوانات'],1],
+['دینی','🕌','قبله مسلمانان کدام مکان است؟',['مسجدالنبی','کعبه','مسجدالاقصی','کوه صفا'],1],
+['دینی','🕌','کدام پیامبر به ساخت کشتی بزرگ مشهور است؟',['حضرت نوح','حضرت یوسف','حضرت موسی','حضرت عیسی'],0],
+['دینی','🕌','نام سوره‌ای که با «الحمدلله رب العالمین» آغاز می‌شود چیست؟',['بقره','ناس','حمد','کوثر'],2],
+['هوش و منطق','🧩','اگر امروز سه‌شنبه باشد، ۱۰ روز دیگر چه روزی است؟',['پنج‌شنبه','جمعه','شنبه','یکشنبه'],1,'medium'],
+['هوش و منطق','🧩','در یک صف، سارا نفر پنجم از جلو و نفر چهارم از عقب است. چند نفر در صف هستند؟',['۷','۸','۹','۱۰'],1,'hard'],
+['ریاضی','➗','حاصل ۳۶۰ ÷ ۹ چند است؟',['۳۰','۴۰','۴۵','۵۰'],1,'medium'],
+['ریاضی','➗','محیط مستطیلی با طول ۸ و عرض ۵ سانتی‌متر چند سانتی‌متر است؟',['۱۳','۲۶','۴۰','۸۰'],1,'medium'],
+['علوم','🔬','کدام بخش گیاه آب و مواد معدنی را از خاک جذب می‌کند؟',['برگ','گل','ریشه','میوه'],2,'easy'],
+['دینی','🕌','در آموزه‌های اسلامی، راست‌گویی چه ارزشی دارد؟',['رفتار ناپسند','امانت و فضیلت اخلاقی','بی‌اهمیت','ویژه زمان خاص'],1,'easy'],
+["هوش و منطق","🧩","اگر عددی را دو برابر کنیم و ۳ تا به آن بیفزاییم، با عدد ۷ شروع کنیم، جواب چیست؟",["۱۰","۱۴","۱۷","۲۰"],2,"medium"],
+["هوش و منطق","🧩","کدام واژه با بقیه هم‌گروه نیست؟",["قاشق","چنگال","بشقاب","مداد"],3,"easy"],
+["هوش و منطق","🧩","در الگوی ۳، ۶، ۹، ۱۲ عدد بعدی چیست؟",["۱۳","۱۴","۱۵","۱۸"],2,"easy"],
+["هوش و منطق","🧩","اگر همه گل‌ها گیاه باشند، کدام جمله حتماً درست است؟",["هر گیاهی گل است","گل‌ها گیاه‌اند","همه گیاهان درخت‌اند","هیچ گلی گیاه نیست"],1,"medium"],
+["هوش و منطق","🧩","کدام گزینه ادامه الگوست؟ دوشنبه، چهارشنبه، جمعه، ...",["شنبه","یکشنبه","سه‌شنبه","پنجشنبه"],1,"medium"],
+["هوش و منطق","🧩","سه جعبه داریم و در هر جعبه ۲ توپ است. روی‌هم چند توپ داریم؟",["۵","۶","۷","۸"],1,"easy"],
+["هوش و منطق","🧩","کدام شکل را می‌توان با چرخاندن همان شکل به دست آورد؟",["همان شکل با جهت متفاوت","شکل با ضلع اضافه","شکل بدون گوشه","شکل کوچک‌تر"],0,"medium"],
+["هوش و منطق","🧩","علی از رضا بلندتر است و رضا از سارا بلندتر است. چه کسی کوتاه‌تر است؟",["علی","رضا","سارا","نمی‌توان فهمید"],2,"medium"],
+["هوش و منطق","🧩","اگر امروز پنجشنبه باشد، سه روز بعد چه روزی است؟",["جمعه","شنبه","یکشنبه","دوشنبه"],2,"easy"],
+["هوش و منطق","🧩","کدام عدد با بقیه متفاوت است؟",["۲","۴","۶","۹"],3,"easy"],
+["هوش و منطق","🧩","یک ساعت و نیم چند دقیقه است؟",["۶۰","۷۵","۹۰","۱۲۰"],2,"easy"],
+["هوش و منطق","🧩","اگر ۴ نفر هرکدام یک سیب داشته باشند، چند سیب دارند؟",["۳","۴","۵","۸"],1,"easy"],
+["ریاضی","➗","حاصل ۲۵ × ۴ چیست؟",["۸۰","۹۰","۱۰۰","۱۲۰"],2,"easy"],
+["ریاضی","➗","حاصل ۷۲ ÷ ۸ چیست؟",["۷","۸","۹","۱۰"],2,"easy"],
+["ریاضی","➗","یک‌پنجمِ ۴۰ چند است؟",["۵","۸","۱۰","۲۰"],1,"medium"],
+["ریاضی","➗","عدد ۲۴۵ چند صدتایی، ده‌تایی و یکی دارد؟",["۲،۴،۵","۲،۵،۴","۴،۲،۵","۵،۴،۲"],0,"medium"],
+["ریاضی","➗","محیط مثلثی با ضلع‌های ۵، ۶ و ۷ سانتی‌متر چند است؟",["۱۱","۱۷","۱۸","۲۱"],2,"medium"],
+["ریاضی","➗","حاصل ۳٫۵ + ۲٫۵ چیست؟",["۵","۵٫۵","۶","۶٫۵"],2,"medium"],
+["ریاضی","➗","کدام عدد زوج است؟",["۱۳","۱۷","۲۱","۲۸"],3,"easy"],
+["ریاضی","➗","اگر ۳ بسته ۱۲ مدادی داشته باشیم، چند مداد داریم؟",["۱۵","۲۴","۳۶","۴۸"],2,"easy"],
+["ریاضی","➗","یک ساعت چند دقیقه است؟",["۳۰","۴۵","۶۰","۹۰"],2,"easy"],
+["ریاضی","➗","کدام کسر با یک‌دوم برابر است؟",["۲/۳","۲/۴","۳/۴","۱/۴"],1,"medium"],
+["ریاضی","➗","حاصل ۹۰ منهای ۳۷ چیست؟",["۴۳","۵۳","۵۷","۶۳"],1,"medium"],
+["ریاضی","➗","اگر ۵۰ هزار تومان داشته باشی و ۱۸ هزار تومان خرج کنی، چقدر می‌ماند؟",["۲۲ هزار","۲۸ هزار","۳۲ هزار","۳۸ هزار"],2,"medium"],
+["علوم","🔬","کدام بخش بدن فرمان حرکت و فکر را صادر می‌کند؟",["قلب","مغز","معده","پوست"],1,"easy"],
+["علوم","🔬","گیاهان برای غذاسازی به نور کدام منبع نیاز دارند؟",["ماه","خورشید","ستاره قطبی","لامپ خیابان"],1,"easy"],
+["علوم","🔬","کدام جانور دوزیست است؟",["قورباغه","گربه","عقاب","اسب"],0,"medium"],
+["علوم","🔬","کدام حالت ماده شکل و حجم تقریباً ثابتی دارد؟",["گاز","مایع","جامد","بخار"],2,"easy"],
+["علوم","🔬","کدام وسیله دما را اندازه می‌گیرد؟",["ترازو","دماسنج","خط‌کش","قطب‌نما"],1,"easy"],
+["علوم","🔬","کدام سیاره بزرگ‌ترین سیاره منظومه شمسی است؟",["زمین","زحل","مشتری","مریخ"],2,"medium"],
+["علوم","🔬","آب در طبیعت چگونه دوباره به زمین بازمی‌گردد؟",["چرخه آب","چرخه سنگ","چرخه شب","چرخه باد"],0,"medium"],
+["علوم","🔬","کدام اندام به تنفس کمک می‌کند؟",["ریه","کلیه","معده","استخوان"],0,"easy"],
+["علوم","🔬","کدام ماده در آب حل می‌شود؟",["شن","روغن","نمک","سنگ‌ریزه"],2,"easy"],
+["علوم","🔬","سایه چه زمانی تشکیل می‌شود؟",["وقتی نور به مانع برخورد کند","وقتی صدا بلند شود","وقتی آب بجوشد","وقتی باد بوزد"],0,"medium"],
+["علوم","🔬","کدام منبع انرژی پاک و تجدیدپذیر است؟",["نفت","زغال‌سنگ","باد","گازوئیل"],2,"easy"],
+["علوم","🔬","کدام جانور ستون مهره دارد؟",["کرم خاکی","پروانه","ماهی","حلزون"],2,"medium"],
+["فارسی","📚","مخالف واژه «آرام» کدام است؟",["ساکت","آشفته","آسوده","ملایم"],1,"easy"],
+["فارسی","📚","کدام واژه با «کتاب» هم‌خانواده است؟",["مکتب","کباب","کاتبانه","کوه"],0,"medium"],
+["فارسی","📚","در جمله «مریم به مدرسه رفت»، نهاد کدام است؟",["مریم","مدرسه","رفت","به"],0,"medium"],
+["فارسی","📚","کدام گزینه نشانه جمع دارد؟",["درخت","درختان","درختی","درختچه"],1,"easy"],
+["فارسی","📚","هم‌معنی «کوشا» چیست؟",["تنبَل","پرتلاش","غمگین","خاموش"],1,"easy"],
+["فارسی","📚","کدام واژه درست نوشته شده است؟",["گزارش","گذارش","گضارش","گزارشّ"],0,"easy"],
+["فارسی","📚","کدام جمله پرسشی است؟",["امروز باران آمد.","چه کتاب زیبایی!","آیا آماده‌ای؟","به خانه رفتم."],2,"easy"],
+["فارسی","📚","کدام گزینه نام یک شاعر ایرانی است؟",["فردوسی","ابن‌سینا","زکریای رازی","خواجه نصیر"],0,"easy"],
+["فارسی","📚","در عبارت «آسمان آبی»، واژه آبی چه نقشی دارد؟",["فعل","صفت","اسم","قید"],1,"medium"],
+["فارسی","📚","جمع واژه «پرنده» کدام است؟",["پرندگان","پرنده‌ای","پرنده‌وار","پرنده‌سان"],0,"easy"],
+["فارسی","📚","کدام واژه با «خ» آغاز می‌شود؟",["خانه","دانه","شانه","لانه"],0,"easy"],
+["فارسی","📚","مفهوم ضرب‌المثل «نابرده رنج، گنج میسر نمی‌شود» چیست؟",["موفقیت با تلاش به دست می‌آید","گنج همیشه زیر خاک است","کار کردن بی‌فایده است","باید عجله کرد"],0,"medium"],
+["دینی","🕌","در آموزه‌های اسلامی کمک به نیازمندان چه ارزشی دارد؟",["بی‌تفاوتی","مهربانی و نیکی","خودخواهی","تمسخر"],1,"easy"],
+["دینی","🕌","نام پیامبری که به صبر مشهور است و در داستان ماهی آمده چیست؟",["حضرت یونس","حضرت هود","حضرت صالح","حضرت لوط"],0,"medium"],
+["دینی","🕌","کدام رفتار نشانه احترام به پدر و مادر است؟",["گوش دادن و مهربانی","داد زدن","بی‌توجهی","تمسخر"],0,"easy"],
+["دینی","🕌","مسلمانان در ماه رمضان از سپیده‌دم تا غروب چه می‌کنند؟",["روزه می‌گیرند","به سفر می‌روند","همه روز می‌خوابند","جشن تولد می‌گیرند"],0,"easy"],
+["دینی","🕌","نام پیامبری که به گفت‌وگو با خدا در کوه طور مشهور است چیست؟",["حضرت موسی","حضرت آدم","حضرت نوح","حضرت داوود"],0,"medium"],
+["دینی","🕌","کدام گزینه نمونه‌ای از امانت‌داری است؟",["پس دادن وسیله‌ای که قرض گرفته‌ایم","پنهان کردن وسیله دیگران","شکستن قول","برداشتن مال دیگران"],0,"easy"],
+["دینی","🕌","در آغاز کارهای خوب معمولاً گفتن کدام عبارت پسندیده است؟",["بسم‌الله","خداحافظ","شب‌بخیر","آفرین"],0,"easy"],
+["دینی","🕌","کدام پیامبر به زیبایی و دانایی در تعبیر خواب شناخته می‌شود؟",["حضرت یوسف","حضرت نوح","حضرت هارون","حضرت شعیب"],0,"medium"],
+["دینی","🕌","یکی از پیام‌های اصلی قرآن درباره رفتار با دیگران چیست؟",["عدالت و نیکی","آزار دیگران","دروغ‌گویی","خودبرتربینی"],0,"easy"],
+["دینی","🕌","عید فطر پس از پایان کدام ماه فرا می‌رسد؟",["رمضان","محرم","صفر","ذی‌القعده"],0,"easy"],
+["دینی","🕌","کدام کار نمونه‌ای از مهربانی با حیوانات است؟",["دادن آب و غذا","آزار دادن","ترساندن","سنگ زدن"],0,"easy"],
+["دینی","🕌","نام فرشته‌ای که پیام وحی را به پیامبران می‌رساند چیست؟",["جبرئیل","میکائیل","اسرافیل","عزرائیل"],0,"medium"]
+];
+
+
+// بانک تصویری ویژه کودکان زیر ۷ سال؛ صورت سؤال و گزینه‌ها با نمادهای دیداری ارائه می‌شوند.
+const PRESCHOOL_QUESTIONS = [
+['شکل‌ها','🔷','کدام شکل دایره است؟',['🔺','🟢','🟥','⭐'],1,'easy','⚪ 🔺 🟢 🟥'],
+['شکل‌ها','🔺','کدام شکل مثلث است؟',['🟦','⚪','🔺','⭐'],2,'easy','🔺 🟦 ⚪ ⭐'],
+['شکل‌ها','🟦','کدام شکل مربع است؟',['🟢','🟥','🔵','🟨'],3,'easy','🟨 ⚪ 🔺 ⭐'],
+['شکل‌ها','⭐','کدام تصویر ستاره است؟',['🌙','⭐','❤️','☀️'],1,'easy','🌙 ⭐ ❤️ ☀️'],
+['شکل‌ها','❤️','کدام شکل قلب است؟',['🍎','❤️','🌸','⚽'],1,'easy','🍎 ❤️ 🌸 ⚽'],
+['شکل‌ها','⬜','کدام شکل گوشه ندارد؟',['🔺','🟩','⚪','🟥'],2,'medium','🔺 🟩 ⚪ 🟥'],
+['شکل‌ها','🔶','کدام شکل لوزی است؟',['🔶','⚪','🟦','⭐'],0,'medium','🔶 ⚪ 🟦 ⭐'],
+['شکل‌ها','📐','کدام شکل سه گوشه دارد؟',['⚪','🔺','🟩','⬭'],1,'medium','⚪ 🔺 🟩 ⬭'],
+['حروف فارسی','آ','کدام حرف «آ» است؟',['ب','آ','م','س'],1,'easy','آ ب م س'],
+['حروف فارسی','ب','کدام حرف «ب» است؟',['ت','ن','ب','ا'],2,'easy','ت ن ب ا'],
+['حروف فارسی','م','کدام حرف «م» است؟',['م','د','ر','ک'],0,'easy','م د ر ک'],
+['حروف فارسی','س','کدام حرف «س» است؟',['ش','س','ص','ث'],1,'easy','ش س ص ث'],
+['حروف فارسی','ا','کدام حرف در آغاز «انار» می‌آید؟',['ا','ب','گ','د'],0,'medium','🍎 انار'],
+['حروف فارسی','م','کدام حرف در آغاز «ماه» می‌آید؟',['ن','ل','م','و'],2,'medium','🌙 ماه'],
+['حروف فارسی','گ','کدام حرف در آغاز «گُل» می‌آید؟',['ک','گ','ج','چ'],1,'medium','🌷 گل'],
+['حروف فارسی','ن','کدام حرف در آغاز «نان» می‌آید؟',['ن','ر','ز','ی'],0,'medium','🍞 نان'],
+['عددها','1️⃣','چند سیب می‌بینی؟',['۱','۲','۳','۴'],0,'easy','🍎'],
+['عددها','2️⃣','چند توپ می‌بینی؟',['۱','۲','۳','۴'],1,'easy','⚽ ⚽'],
+['عددها','3️⃣','چند ستاره می‌بینی؟',['۲','۴','۳','۵'],2,'easy','⭐ ⭐ ⭐'],
+['عددها','4️⃣','چند گل می‌بینی؟',['۳','۵','۴','۲'],2,'easy','🌸 🌸 🌸 🌸'],
+['عددها','5️⃣','کدام عدد پنج است؟',['۳','۲','۵','۴'],2,'easy','۳   ۲   ۵   ۴'],
+['عددها','🔢','بعد از ۱ کدام عدد می‌آید؟',['۳','۲','۴','۵'],1,'easy','۱  ➡️  ❓'],
+['عددها','🔢','بعد از ۳ کدام عدد می‌آید؟',['۵','۲','۴','۱'],2,'medium','۱ ۲ ۳ ❓'],
+['عددها','🔢','کدام دسته بیشتر است؟',['🍓🍓','🍓🍓🍓🍓','🍓','🍓🍓🍓'],1,'medium','🍓🍓  یا  🍓🍓🍓🍓'],
+['عددها','➕','یک سیب و یک سیب چند سیب می‌شود؟',['۱','۲','۳','۴'],1,'medium','🍎 + 🍎 = ❓'],
+['عددها','➖','سه بادکنک داریم، یکی رفت؛ چندتا ماند؟',['۱','۳','۲','۴'],2,'medium','🎈 🎈 🎈  ➖ 🎈'],
+['رنگ‌ها','🔴','کدام دایره قرمز است؟',['🔵','🟡','🔴','🟢'],2,'easy','🔵 🟡 🔴 🟢'],
+['رنگ‌ها','🟡','کدام شکل زرد است؟',['🟣','🟡','🔵','🟢'],1,'easy','🟣 🟡 🔵 🟢'],
+['رنگ‌ها','🟢','کدام شکل سبز است؟',['🔴','🔵','🟢','🟠'],2,'easy','🔴 🔵 🟢 🟠'],
+['حیوانات','🐱','کدام حیوان میو میو می‌کند؟',['🐶','🐱','🐮','🐑'],1,'easy','🐶 🐱 🐮 🐑'],
+['حیوانات','🐄','کدام حیوان می‌گوید مااا؟',['🐔','🐟','🐄','🐱'],2,'easy','🐔 🐟 🐄 🐱'],
+['حیوانات','🐟','کدام جانور در آب زندگی می‌کند؟',['🐟','🐘','🐓','🐈'],0,'easy','🐟 🐘 🐓 🐈'],
+['حیوانات','🦋','کدام جانور پرواز می‌کند؟',['🐢','🐌','🦋','🐄'],2,'medium','🐢 🐌 🦋 🐄'],
+['طبیعت','☀️','کدام تصویر خورشید است؟',['🌙','☀️','⭐','☁️'],1,'easy','🌙 ☀️ ⭐ ☁️'],
+['طبیعت','🌧️','وقتی باران می‌بارد از چه استفاده می‌کنیم؟',['☂️','🕶️','🧢','⚽'],0,'medium','🌧️ ❓'],
+['طبیعت','🌳','کدام تصویر درخت است؟',['🏠','🚗','🌳','🚲'],2,'easy','🏠 🚗 🌳 🚲'],
+['وسایل','✏️','با کدام وسیله نقاشی می‌کنیم؟',['🥄','✏️','🧦','🍽️'],1,'easy','🥄 ✏️ 🧦 🍽️'],
+['وسایل','🪥','با کدام وسیله دندان‌ها را تمیز می‌کنیم؟',['🪥','🧸','🚗','🎈'],0,'medium','🪥 🧸 🚗 🎈'],
+['پیش‌دبستانی','👟','برای راه رفتن کفش را کجا می‌پوشیم؟',['✋','👣','👂','👃'],1,'easy','👟 👣'],
+['پیش‌دبستانی','🧼','قبل از غذا چه کاری خوب است؟',['🧼 شستن دست','😴 خوابیدن','📺 تلویزیون','🏃 دویدن'],0,'medium','🍽️ 🧼'],
+['پیش‌دبستانی','🚦','چراغ قرمز یعنی چه؟',['حرکت','ایست','بازی','دویدن'],1,'medium','🚦 🔴'],
+['پیش‌دبستانی','🍌','کدام خوراکی میوه است؟',['🧸','🍌','🚲','✏️'],1,'easy','🍌 🧸 🚲 ✏️'],
+['پیش‌دبستانی','🌙','ماه را بیشتر چه زمانی می‌بینیم؟',['شب','ظهر','صبحانه','تابستان'],0,'medium','🌙 ⭐'],
+['پیش‌دبستانی','🧊','یخ سرد است یا گرم؟',['🔥 گرم','🧊 سرد','☀️ گرم','🌋 گرم'],1,'easy','🧊'],
+['پیش‌دبستانی','🐣','جوجه از کجا بیرون می‌آید؟',['🥚 تخم‌مرغ','🍎 سیب','🌳 درخت','🚗 ماشین'],0,'medium','🐣 🥚'],
+['الگوها','🔴','الگو را کامل کن: 🔴 🔵 🔴 🔵 ؟',['🟢','🔴','🟡','🟣'],1,'medium','🔴 🔵 🔴 🔵 ❓'],
+['الگوها','⭐','الگو را کامل کن: ⭐ 🌙 ⭐ 🌙 ؟',['🌙','☀️','⭐','❤️'],2,'medium','⭐ 🌙 ⭐ 🌙 ❓'],
+['الگوها','🍎','الگو را کامل کن: 🍎 🍌 🍎 🍌 ؟',['🍇','🍎','🍊','🍌'],1,'medium','🍎 🍌 🍎 🍌 ❓'],
+['اندازه‌ها','🐘','کدام حیوان بزرگ‌تر است؟',['🐜','🐘','🐭','🐞'],1,'easy','🐜 🐘 🐭 🐞'],
+['اندازه‌ها','🪶','کدام سبک‌تر است؟',['🪨','🪶','🚗','🧱'],1,'medium','🪨 🪶 🚗 🧱'],
+['جهت‌ها','⬆️','کدام پیکان رو به بالاست؟',['⬅️','⬇️','⬆️','➡️'],2,'easy','⬅️ ⬇️ ⬆️ ➡️'],
+['حیوانات','🐘','کدام حیوان خرطوم دارد؟',['شیر','فیل','اسب','خرگوش'],1,'easy','🐘'],
+['رنگ‌ها','🟣','از ترکیب قرمز و آبی چه رنگی به دست می‌آید؟',['سبز','نارنجی','بنفش','زرد'],2,'medium','🔴 + 🔵'],
+['عددها','🔢','عدد بعد از ۹ کدام است؟',['۸','۱۰','۱۱','۷'],1,'easy','۹ ➡️ ❓'],
+['طبیعت','🌱','گیاه برای رشد به کدام مورد نیاز دارد؟',['آب و نور','اسباب‌بازی','مداد','کفش'],0,'easy','🌱 ☀️ 💧'],
+['وسایل','📚','برای خواندن کتاب از کدام عضو استفاده می‌کنیم؟',['گوش','چشم','پا','دست'],1,'easy','📖'],
+['الگوها','🔵','الگو را کامل کن: 🔵 🔴 🔵 🔴 ؟',['🔴','🟢','🔵','🟡'],2,'medium','🔵 🔴 🔵 🔴 ❓'],
+['شکل‌ها','🟨','کدام شکل چهار ضلع دارد؟',['دایره','مثلث','مربع','ستاره'],2,'easy','🟨'],
+['حروف فارسی','م','کدام واژه با «م» شروع می‌شود؟',['سیب','ماه','نان','گل'],1,'easy','م'],
+['بهداشت','🧼','چه زمانی باید دست‌ها را بشوییم؟',['پیش از غذا','فقط هنگام خواب','بعد از بازی هرگز','فقط صبح جمعه'],0,'medium','🧼 🤲'],
+["حیوانات","🐘","کدام حیوان گوش‌های بزرگ دارد؟",["🐘 فیل","🐟 ماهی","🐜 مورچه","🐦 گنجشک"],0,"easy","🐘 🐟 🐜 🐦"],
+["حیوانات","🐰","کدام حیوان هویج دوست دارد؟",["🐰 خرگوش","🐸 قورباغه","🐟 ماهی","🐔 مرغ"],0,"easy","🥕 🐰"],
+["حیوانات","🐦","کدام جانور پر دارد؟",["🐦 پرنده","🐍 مار","🐟 ماهی","🐌 حلزون"],0,"easy","🐦 🐍 🐟 🐌"],
+["حیوانات","🐝","کدام جانور عسل درست می‌کند؟",["🐝 زنبور","🐱 گربه","🐴 اسب","🐢 لاک‌پشت"],0,"easy","🍯 🐝"],
+["حیوانات","🐢","کدام جانور لاک دارد؟",["🐢 لاک‌پشت","🐶 سگ","🐮 گاو","🐑 گوسفند"],0,"easy","🐢 🐶 🐮 🐑"],
+["حیوانات","🐸","قورباغه بیشتر کجا زندگی می‌کند؟",["نزدیک آب","داخل یخچال","روی ابر","در آتش"],0,"easy","🐸 💧"],
+["رنگ‌ها","🟠","کدام دایره نارنجی است؟",["🔵","🟠","🟢","🟣"],1,"easy","🔵 🟠 🟢 🟣"],
+["رنگ‌ها","🔵","کدام رنگ شبیه آسمان صاف است؟",["آبی","قرمز","قهوه‌ای","صورتی"],0,"easy","☀️ 🌤️"],
+["رنگ‌ها","🟤","رنگ تنه بیشتر درخت‌ها چیست؟",["قهوه‌ای","بنفش","صورتی","آبی"],0,"easy","🌳"],
+["رنگ‌ها","⚫","کدام گزینه سیاه است؟",["⚪","🟡","⚫","🟢"],2,"easy","⚪ 🟡 ⚫ 🟢"],
+["شکل‌ها","🔵","کدام شکل گرد است؟",["🔵 دایره","🔺 مثلث","🟥 مربع","⭐ ستاره"],0,"easy","🔵 🔺 🟥 ⭐"],
+["شکل‌ها","🟩","کدام شکل چهار ضلع دارد؟",["🟩 مربع","⚪ دایره","🔺 مثلث","🌙 ماه"],0,"easy","🟩 ⚪ 🔺 🌙"],
+["شکل‌ها","🔺","مثلث چند گوشه دارد؟",["۲","۳","۴","۵"],1,"easy","🔺"],
+["شکل‌ها","⭐","کدام تصویر ستاره است؟",["🌙","⭐","☁️","❤️"],1,"easy","🌙 ⭐ ☁️ ❤️"],
+["عددها","🔢","دو سیب و یک سیب روی‌هم چند سیب است؟",["۲","۳","۴","۵"],1,"easy","🍎 🍎 + 🍎"],
+["عددها","🔢","کدام عدد بعد از ۴ می‌آید؟",["۳","۵","۶","۲"],1,"easy","۱ ۲ ۳ ۴ ❓"],
+["عددها","🔢","سه توپ داریم. یکی را برمی‌داریم. چند توپ می‌ماند؟",["۱","۲","۳","۴"],1,"easy","⚽ ⚽ ⚽ ➖ ⚽"],
+["عددها","🔢","کدام دسته چهار گل دارد؟",["🌸🌸","🌸🌸🌸🌸","🌸","🌸🌸🌸"],1,"easy","🌸🌸🌸🌸"],
+["حروف فارسی","ا","کدام حرف اول واژه «ابر» است؟",["ا","ب","ر","م"],0,"easy","☁️ ابر"],
+["حروف فارسی","ب","کدام واژه با «ب» شروع می‌شود؟",["باد","سیب","ماه","نان"],0,"easy","ب"],
+["حروف فارسی","س","کدام واژه با «س» شروع می‌شود؟",["سیب","نان","گل","آب"],0,"easy","س"],
+["حروف فارسی","م","کدام واژه با «م» شروع می‌شود؟",["ماه","باد","سیب","نان"],0,"easy","م"],
+["وسایل","🪑","روی کدام وسیله می‌نشینیم؟",["صندلی","مداد","لیوان","کفش"],0,"easy","🪑 🖍️ 🥛 👟"],
+["وسایل","🥛","با کدام وسیله آب می‌نوشیم؟",["لیوان","کفش","کتاب","توپ"],0,"easy","🥛 👟 📘 ⚽"],
+["وسایل","✂️","با کدام وسیله کاغذ را می‌بُریم؟",["قیچی","قاشق","شانه","توپ"],0,"easy","✂️ 📄"],
+["طبیعت","🌧️","بعد از باران ممکن است چه چیزی در آسمان دیده شود؟",["رنگین‌کمان","برف داخل خانه","ماهی","چراغ قرمز"],0,"easy","🌧️ 🌈"],
+["طبیعت","🌱","گل برای رشد به چه چیزی نیاز دارد؟",["آب و نور","شکلات","اسباب‌بازی","کفش"],0,"easy","🌱 💧 ☀️"],
+["طبیعت","❄️","برف چه حسی دارد؟",["سرد","داغ","شیرین","تلخ"],0,"easy","❄️"],
+["بهداشت","🪥","برای تمیز کردن دندان‌ها چه لازم است؟",["مسواک","قاشق","توپ","کلاه"],0,"easy","🪥"],
+["بهداشت","🧼","با صابون چه چیزی را می‌شوییم؟",["دست‌ها","کتاب","توپ","مداد"],0,"easy","🧼 🤲"],
+["بهداشت","🛏️","وقتی شب خوابمان می‌آید چه کار می‌کنیم؟",["می‌خوابیم","می‌دویم","غذا می‌پزیم","شنا می‌کنیم"],0,"easy","🌙 🛏️"],
+["جهت‌ها","⬅️","کدام پیکان به چپ اشاره می‌کند؟",["⬅️","➡️","⬆️","⬇️"],0,"easy","⬅️ ➡️ ⬆️ ⬇️"],
+["جهت‌ها","⬇️","کدام پیکان رو به پایین است؟",["⬆️","⬅️","⬇️","➡️"],2,"easy","⬆️ ⬅️ ⬇️ ➡️"],
+["اندازه‌ها","🐘","کدام بزرگ‌تر است؟",["🐘 فیل","🐜 مورچه","🐞 کفشدوزک","🐭 موش"],0,"easy","🐘 🐜 🐞 🐭"],
+["اندازه‌ها","🐜","کدام کوچک‌تر است؟",["🐘","🐜","🐄","🐎"],1,"easy","🐘 🐜 🐄 🐎"],
+["الگوها","🔴","جای خالی را پیدا کن: 🔴 🔵 🔴 🔵 ؟",["🔴","🟢","🟡","🟣"],0,"easy","🔴 🔵 🔴 🔵 ❓"],
+["الگوها","⭐","جای خالی را پیدا کن: ⭐ 🌙 ⭐ 🌙 ؟",["⭐","🌙","☀️","❤️"],0,"easy","⭐ 🌙 ⭐ 🌙 ❓"],
+["خوراکی‌ها","🍌","کدام خوراکی موز است؟",["🍎","🍌","🍇","🍓"],1,"easy","🍎 🍌 🍇 🍓"],
+["خوراکی‌ها","🥛","کدام نوشیدنی از شیر درست می‌شود؟",["شیر","آب دریا","روغن","سرکه"],0,"easy","🥛"],
+["خوراکی‌ها","🍞","کدام خوراکی نان است؟",["🍞","🍉","🥕","🍦"],0,"easy","🍞 🍉 🥕 🍦"],
+["ایمنی","🚦","چراغ سبز راهنمایی یعنی چه؟",["حرکت با احتیاط","ایست کامل","خوابیدن","بازی در خیابان"],0,"easy","🚦 🟢"],
+["ایمنی","🔥","به آتش داغ دست می‌زنیم؟",["نه، خطرناک است","بله، همیشه","فقط با اسباب‌بازی","وقتی می‌خندیم"],0,"easy","🔥"],
+["ایمنی","🚸","برای رد شدن از خیابان چه کار می‌کنیم؟",["از جای امن و با بزرگ‌تر","وسط خیابان می‌دویم","چشم‌ها را می‌بندیم","بازی می‌کنیم"],0,"easy","🚸 🚶"],
+["احساسات","😊","کدام چهره خوشحال است؟",["😊","😢","😡","😴"],0,"easy","😊 😢 😡 😴"],
+["احساسات","😢","وقتی ناراحتیم بهتر است چه کنیم؟",["با بزرگ‌تر مورد اعتماد حرف بزنیم","وسایل را پرت کنیم","دوستمان را بزنیم","تنها در خیابان برویم"],0,"easy","😢 💬"],
+["زندگی روزمره","☂️","وقتی باران می‌آید چه چیزی کمک می‌کند خیس نشویم؟",["چتر","عینک آفتابی","توپ","قاشق"],0,"easy","🌧️ ☂️"],
+["زندگی روزمره","👟","کفش را کجا می‌پوشیم؟",["پا","دست","سر","گوش"],0,"easy","👟"],
+["زندگی روزمره","📚","برای خواندن کتاب از چه چیزی استفاده می‌کنیم؟",["چشم","زانو","آرنج","پا"],0,"easy","📖"],
+["طبیعت","🌞","خورشید در روز به ما چه می‌دهد؟",["نور و گرما","برف","باران شکلاتی","صدای زنگ"],0,"easy","🌞"],
+["حیوانات","🐔","مرغ چه چیزی می‌گذارد؟",["تخم‌مرغ","سیب","سنگ","برگ"],0,"easy","🐔 🥚"],
+["حیوانات","🐑","بدن گوسفند با چه چیزی پوشیده است؟",["پشم","پر","پولک","پوست درخت"],0,"easy","🐑"],
+["حروف فارسی","ن","کدام واژه با «ن» شروع می‌شود؟",["نان","سیب","ماه","گل"],0,"easy","ن"],
+["عددها","🔢","یک دست چند انگشت دارد؟",["۳","۴","۵","۶"],2,"easy","✋"],
+["شکل‌ها","🟦","کدام شکل چهار گوشه دارد؟",["مربع","دایره","مثلث","هلال"],0,"easy","🟦"],
+["بهداشت","🧴","برای شستن موها از چه چیزی استفاده می‌کنیم؟",["شامپو","مداد","قاشق","کفش"],0,"easy","🧴"],
+["طبیعت","🌳","برگ‌ها روی کدام بخش درخت هستند؟",["شاخه‌ها","ریشه زیر خاک","سنگ","آب"],0,"easy","🌳 🍃"],
+["جهت‌ها","➡️","کدام پیکان به راست اشاره می‌کند؟",["⬅️","➡️","⬆️","⬇️"],1,"easy","⬅️ ➡️ ⬆️ ⬇️"],
+["اندازه‌ها","🪶","کدام سبک‌تر است؟",["پر","سنگ","آجر","کتاب بزرگ"],0,"easy","🪶 🪨"],
+["زندگی روزمره","🍽️","غذا را معمولاً با چه چیزی می‌خوریم؟",["قاشق","مداد","کفش","شانه"],0,"easy","🍽️ 🥄"],
+["خوراکی‌ها","🍉","کدام خوراکی هندوانه است؟",["🍉","🍋","🍇","🍐"],0,"easy","🍉 🍋 🍇 🍐"],
+["احساسات","🤝","وقتی دوستی کمک می‌خواهد چه کار خوبی می‌توانیم بکنیم؟",["کمکش کنیم","مسخره‌اش کنیم","تنهایش بگذاریم","وسایلش را پنهان کنیم"],0,"easy","🤝"]
+];
+
+const $ = id => document.getElementById(id);
+const screens = ['homeScreen','joinScreen','lobbyScreen','gameScreen','resultScreen'];
+function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));try{if(id==='homeScreen')sessionStorage.removeItem('danayi_last_screen');else sessionStorage.setItem('danayi_last_screen',id);}catch(e){}}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
+let client=null, channel=null, online=false, playerId=crypto.randomUUID(), playerName='', room='', isHost=false;
+let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='over8';
+let deferredPrompt=null;
+const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
+if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('Service worker update failed:',err)));
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب بازی روی گوشی';}});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast('بازی با موفقیت روی گوشی نصب شد!');const b=$('installBtn');if(b){b.textContent='✅ بازی نصب شده است';b.disabled=true;}});
+$('installBtn').onclick=async()=>{
+  try{
+    if(deferredPrompt){const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;toast(choice.outcome==='accepted'?'درخواست نصب تأیید شد.':'نصب لغو شد.');return;}
+    if(typeof navigator.install==='function'){await navigator.install();toast('درخواست نصب به Chrome ارسال شد.');return;}
+    if(appIsStandalone()){toast('بازی در حالت نصب‌شده اجرا شده است.');return;}
+    toast('Chrome هنوز پنجره نصب مستقیم را آماده نکرده است. کمی صبر کن و دوباره بزن؛ اگر پنجره باز نشد، از منوی Chrome گزینه «نصب برنامه» را انتخاب کن.');
+  }catch(err){console.error('Install request failed:',err);toast(err&&err.name==='AbortError'?'درخواست نصب لغو شد.':'Chrome نتوانست نصب را آغاز کند؛ صفحه را تازه‌سازی و دوباره امتحان کن.');}
+};
+function applyAgeTheme(group){document.body.classList.toggle('age-under7',group==='under7');document.body.classList.toggle('age-over8',group!=='under7');const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.setAttribute('content',group==='under7'?'#ff79b5':'#536dfe');}
+applyAgeTheme('over8');
+const previouslyActive=(()=>{try{return sessionStorage.getItem('danayi_last_screen')}catch(e){return null}})();
+if(appIsStandalone()||(previouslyActive&&previouslyActive!=='homeScreen')){
+  const installButton=$('installBtn');if(installButton)installButton.hidden=true;
+  const guide=document.querySelector('.install-guide');if(guide)guide.hidden=true;
+  $('playNoInstall').textContent='▶ ورود به بازی';
+  show('joinScreen');
+}
+$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه و روشن‌اند؛ تصویر، متن پرسش و گزینه‌ها با هم نمایش داده می‌شوند.':'پرسش‌های مناسب ۹ سال به بالا از هوش و معما، ریاضی، علوم، فارسی و دینی.';});
+$('playNoInstall').onclick=()=>show('joinScreen');
+$('backHome').onclick=()=>show('homeScreen');
+$('joinBtn').onclick=joinRoom;
+$('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
+$('startBtn').onclick=startMatch;
+$('leaveBtn').onclick=leaveRoom;
+$('playAgain').onclick=()=>{show('lobbyScreen');if(online&&isHost)startMatch();else if(!online)startMatch();};
+$('backLobby').onclick=()=>show('lobbyScreen');
+
+let supabaseModulePromise=null;
+async function connectClient(){
+  if(!CONFIG.supabaseUrl||!CONFIG.supabaseKey)return null;
+  try{
+    supabaseModulePromise ||= import('https://esm.sh/@supabase/supabase-js@2.119.0');
+    const {createClient}=await supabaseModulePromise;
+    return createClient(CONFIG.supabaseUrl,CONFIG.supabaseKey,{realtime:{params:{eventsPerSecond:10}}});
+  }catch(e){console.warn('Supabase load failed:',e);return null;}
+}
+async function joinRoom(){
+  ageGroup=$('ageGroup').value;
+  applyAgeTheme(ageGroup);
+  playerName=$('playerName').value.trim().slice(0,18);
+  if(!playerName){toast('لطفاً نام بازیکن را وارد کن.');return;}
+  room=$('roomCode').value.trim().replace(/\s/g,'').slice(0,8)||'تمرینی';
+  players={};scores={};online=false;isHost=true;
+  $('roomCodeLabel').textContent=room;
+  client=room!=='تمرینی'?await connectClient():null;
+  if(client && room!=='تمرینی'){
+    try{
+      channel=client.channel('quiz-room-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
+      channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'over8'};});if(!Object.keys(players).length)players[playerId]={id:playerId,name:playerName,score:0,ageGroup};renderPlayers();});
+      channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt);show('gameScreen');}});
+      channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt);}});
+      channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
+      channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
+      channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,index:qIndex,question:currentQ,endAt,questions:matchQuestions,scores}});});
+      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt);show('gameScreen');}});
+      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,joinedAt:Date.now()});resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
+      isHost=Object.keys(channel.presenceState()).length<=1;
+      $('connectionPill').textContent='اتصال گروهی آنلاین';
+      $('roomStatus').textContent='آنلاین • همگام‌سازی فعال';$('roomStatus').className='status';
+      await channel.send({type:'broadcast',event:'state-request',payload:{id:playerId}});
+    }catch(e){online=false;isHost=true;toast('اتصال آنلاین برقرار نشد؛ حالت تمرینی فعال شد.');}
+  }else if(room!=='تمرینی'&&!client){toast('برای اتاق آنلاین ابتدا تنظیم سرور لازم است؛ فعلاً حالت تمرینی فعال شد.');}
+  if(!online){players[playerId]={id:playerId,name:playerName,score:0,ageGroup};scores[playerId]=0;$('connectionPill').textContent='حالت تمرینی';$('roomStatus').textContent='تمرینی / محلی';$('roomStatus').className='status off';}
+  renderPlayers();show('lobbyScreen');
+}
+function renderPlayers(){
+  const list=$('playerList');list.innerHTML='';
+  Object.values(players).forEach(p=>{const el=document.createElement('div');el.className='player'+(p.id===playerId?' me':'');el.textContent=(p.id===playerId?'⭐ ':'🙂 ')+p.name;list.append(el);});
+}
+function renderScores(){
+  const all=Object.values(players).map(p=>({name:p.name,score:scores[p.id]||p.score||0,id:p.id})).sort((a,b)=>b.score-a.score);
+  $('liveScores').innerHTML='';all.forEach((p,i)=>{const row=document.createElement('div');row.className='leader';row.innerHTML=`<div>${i+1}. ${escapeHtml(p.name)}</div><div class="rank">${p.score} امتیاز</div>`;$('liveScores').append(row);});
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5);}
+// زمان‌بندی متناسب با سختی سؤال: آسان ۱۵، متوسط ۳۰ و دشوار ۵۰ ثانیه.
+function getQuestionTiming(q){
+  const category=q[0]||'', t=q[2]||'';
+  let level=q[5];
+  if(!['easy','medium','hard'].includes(level)){
+    const hardPattern=/چند مرحله|اگر .* و .* سپس|در یک صف|نسبت|درصد|زاویه|مساحت|کسر|سه.?چهارم|نزدیک.?ترین|استدلال|کدام جمله حتماً/;
+    const mediumPattern=/الگو|محیط|ضرب|تقسیم|چند روز|چند دقیقه|هم.?خانواده|مفهوم ضرب.?المثل|تبدیل|چرخه/;
+    level=hardPattern.test(t)?'hard':mediumPattern.test(t)||category==='ریاضی'||category==='هوش و منطق'&&t.length>38?'medium':'easy';
+  }
+  const seconds={easy:15,medium:30,hard:50}[level];
+  const labels={easy:'آسان',medium:'متوسط',hard:'دشوار'};
+  return {seconds,label:labels[level],level};
+}
+
+function startMatch(){
+  if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
+  const bank=ageGroup==='under7'?PRESCHOOL_QUESTIONS:QUESTIONS;
+  const historyKey='danayi_recent_'+ageGroup;
+  let recent=[];try{recent=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
+  const keyOf=q=>q[0]+'|'+q[2];
+  let fresh=bank.filter(q=>!recent.includes(keyOf(q)));
+  if(fresh.length<60){recent=[];fresh=[...bank];}
+  matchQuestions=shuffle(fresh).slice(0,60);
+  try{localStorage.setItem(historyKey,JSON.stringify(matchQuestions.map(keyOf)));}catch(e){}
+  qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
+  const firstDuration=getQuestionTiming(matchQuestions[0]).seconds;const firstEnd=Date.now()+firstDuration*1000;
+  if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questions:matchQuestions,index:0,question:matchQuestions[0],endAt:firstEnd}});}
+  showQuestion(matchQuestions[0],firstEnd);show('gameScreen');if(online)renderScores();
+}
+function showQuestion(q,end){
+  if(!q)return;currentQ=q;answered=false;endAt=end||Date.now()+getQuestionTiming(q).seconds*1000;
+  $('questionCounter').textContent=`سؤال ${qIndex+1} از ۶۰`;
+  $('categoryLabel').textContent=q[1]+' '+q[0];$('questionText').textContent=q[2];
+  const preschool=ageGroup==='under7';
+  $('questionText').classList.remove('hidden');
+  $('visualPrompt').classList.toggle('hidden',!preschool);
+  $('visualPrompt').textContent=preschool?(q[6]||q[1]):'';
+  const timing=getQuestionTiming(q);$('timerLabel').textContent='⏳ '+timing.seconds+' ثانیه • '+timing.label;
+  $('progressBar').style.width=((qIndex+1)/60*100)+'%';$('feedback').textContent='';
+  $('gameHint').textContent=preschool?'به تصویر و جمله کوتاه نگاه کن؛ سپس گزینه درست را انتخاب کن. پاسخ درست: ۱۰ امتیاز':'امتیاز برای پاسخ درست: ۱۰';
+  $('answerButtons').innerHTML='';
+  q[3].forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=preschool?a:['الف','ب','ج','د'][i]+' ـ '+a;if(preschool)b.style.cssText='font-size:clamp(26px,7vw,42px);text-align:center;min-height:84px';b.onclick=()=>chooseAnswer(i,b);$('answerButtons').append(b);});
+  if(timerHandle)clearInterval(timerHandle);
+  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost)advanceQuestion();}},200);
+}
+function disableAnswers(){[...$('answerButtons').children].forEach(b=>b.disabled=true);}
+function chooseAnswer(i,button){
+  if(answered)return;
+  if(Date.now()>=endAt){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';if(isHost)advanceQuestion();return;}
+  answered=true;disableAnswers();
+  const correct=i===currentQ[4];
+  if(correct){scores[playerId]=(scores[playerId]||0)+10;$('feedback').textContent='آفرین! پاسخ درست بود ⭐';button.classList.add('correct');}
+  else{$('feedback').textContent='اشکالی ندارد؛ برای سؤال بعدی آماده شو!';button.classList.add('wrong');$('answerButtons').children[currentQ[4]].classList.add('correct');}
+  if(!online){players[playerId].score=scores[playerId];renderScores();return;}
+  channel.send({type:'broadcast',event:'score',payload:{id:playerId,score:scores[playerId]||0}});
+  if(isHost){players[playerId].score=scores[playerId]||0;renderScores();}
+}
+function advanceQuestion(){
+  if(!isHost||!matchStarted)return;
+  if(timerHandle)clearInterval(timerHandle);
+  if(qIndex>=59){finishMatch(scores);if(online)channel.send({type:'broadcast',event:'finish',payload:{host:playerId,scores}});return;}
+  qIndex++;const next=matchQuestions[qIndex],end=Date.now()+getQuestionTiming(next).seconds*1000;
+  if(online)channel.send({type:'broadcast',event:'question',payload:{host:playerId,ageGroup,index:qIndex,question:next,endAt:end}});
+  showQuestion(next,end);
+}
+function finishMatch(finalScores){
+  matchStarted=false;if(timerHandle)clearInterval(timerHandle);
+  const rows=Object.values(players).map(p=>({name:p.name,score:finalScores[p.id]||scores[p.id]||0,id:p.id})).sort((a,b)=>b.score-a.score);
+  const mine=rows.find(p=>p.id===playerId);
+  $('myFinalScore').textContent='امتیاز تو: '+(mine?.score||0);
+  $('resultMessage').textContent=rows.length&&rows[0].id===playerId?'آفرین قهرمان! نفر اول شدی!':'آفرین! تو ۶۰ سؤال را به پایان رساندی.';
+  $('finalScores').innerHTML='';rows.forEach((p,i)=>{const r=document.createElement('div');r.className='leader';r.innerHTML=`<div>${['🥇','🥈','🥉'][i]||'⭐'} ${escapeHtml(p.name)}</div><div class="rank">${p.score} امتیاز</div>`;$('finalScores').append(r);});
+  show('resultScreen');
+}
+async function leaveRoom(){if(timerHandle)clearInterval(timerHandle);if(channel){try{await channel.untrack();await client.removeChannel(channel);}catch(e){}}channel=null;online=false;matchStarted=false;show('homeScreen');}
+$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom();});
+</script>
+</body>
+</html>
