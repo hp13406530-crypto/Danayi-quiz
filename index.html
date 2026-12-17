@@ -211,6 +211,7 @@ function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));try
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
 let client=null, channel=null, online=false, playerId=crypto.randomUUID(), playerName='', room='', isHost=false;
 let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='over8';
+let requiredAnswerIds=[], questionAnswers=new Set(), questionAdvanceTriggered=false;
 let deferredPrompt=null;
 const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
 if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('Service worker update failed:',err)));
@@ -265,11 +266,12 @@ async function joinRoom(){
     try{
       channel=client.channel('quiz-room-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
       channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'over8'};});if(!Object.keys(players).length)players[playerId]={id:playerId,name:playerName,score:0,ageGroup};renderPlayers();});
-      channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt);show('gameScreen');}});
-      channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt);}});
+      channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
+      channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
+      channel.on('broadcast',{event:'answered'},({payload})=>{if(isHost&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
-      channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,index:qIndex,question:currentQ,endAt,questions:matchQuestions,scores}});});
+      channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,index:qIndex,question:currentQ,endAt,questions:matchQuestions,scores,participantIds:requiredAnswerIds}});});
       channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt);show('gameScreen');}});
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,joinedAt:Date.now()});resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
       isHost=Object.keys(channel.presenceState()).length<=1;
@@ -318,11 +320,15 @@ async function startMatch(){
   try{localStorage.setItem(historyKey,JSON.stringify(matchQuestions.map(keyOf)));}catch(e){}
   qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
   const firstDuration=getQuestionTiming(matchQuestions[0]).seconds;const firstEnd=Date.now()+firstDuration*1000;
-  if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questions:matchQuestions,index:0,question:matchQuestions[0],endAt:firstEnd}});}
-  showQuestion(matchQuestions[0],firstEnd);show('gameScreen');if(online)renderScores();
+  if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questions:matchQuestions,index:0,question:matchQuestions[0],endAt:firstEnd,participantIds:Object.keys(players)}});}
+  showQuestion(matchQuestions[0],firstEnd,Object.keys(players));show('gameScreen');if(online)renderScores();
 }
-function showQuestion(q,end){
-  if(!q)return;currentQ=q;answered=false;endAt=end||Date.now()+getQuestionTiming(q).seconds*1000;
+function showQuestion(q,end,participantIds){
+  if(!q)return;currentQ=q;answered=false;questionAdvanceTriggered=false;questionAnswers=new Set();
+  if(Array.isArray(participantIds)&&participantIds.length)requiredAnswerIds=[...new Set(participantIds)];
+  else if(isHost)requiredAnswerIds=Object.keys(players);
+  if(!requiredAnswerIds.includes(playerId))requiredAnswerIds.push(playerId);
+  endAt=end||Date.now()+getQuestionTiming(q).seconds*1000;
   $('questionCounter').textContent=`سؤال ${qIndex+1} از ۶۰`;
   $('categoryLabel').textContent=q[1]+' '+q[0];$('questionText').textContent=q[2];
   const preschool=ageGroup==='under7';
@@ -345,17 +351,25 @@ function chooseAnswer(i,button){
   const correct=i===currentQ[4];
   if(correct){scores[playerId]=(scores[playerId]||0)+10;$('feedback').textContent='آفرین! پاسخ درست بود ⭐';button.classList.add('correct');}
   else{$('feedback').textContent='اشکالی ندارد؛ برای سؤال بعدی آماده شو!';button.classList.add('wrong');$('answerButtons').children[currentQ[4]].classList.add('correct');}
-  if(!online){players[playerId].score=scores[playerId];renderScores();return;}
+  if(!online){players[playerId].score=scores[playerId];renderScores();questionAnswers.add(playerId);checkAllPlayersAnswered();return;}
   channel.send({type:'broadcast',event:'score',payload:{id:playerId,score:scores[playerId]||0}});
-  if(isHost){players[playerId].score=scores[playerId]||0;renderScores();}
+  channel.send({type:'broadcast',event:'answered',payload:{id:playerId,index:qIndex}});
+  if(isHost){players[playerId].score=scores[playerId]||0;renderScores();questionAnswers.add(playerId);checkAllPlayersAnswered();}
+}
+function checkAllPlayersAnswered(){
+  if(!isHost||!matchStarted||questionAdvanceTriggered)return;
+  const required=requiredAnswerIds.length?requiredAnswerIds:[playerId];
+  if(required.every(id=>questionAnswers.has(id)))advanceQuestion();
 }
 function advanceQuestion(){
-  if(!isHost||!matchStarted)return;
+  if(!isHost||!matchStarted||questionAdvanceTriggered)return;
+  questionAdvanceTriggered=true;
   if(timerHandle)clearInterval(timerHandle);
   if(qIndex>=59){finishMatch(scores);if(online)channel.send({type:'broadcast',event:'finish',payload:{host:playerId,scores}});return;}
   qIndex++;const next=matchQuestions[qIndex],end=Date.now()+getQuestionTiming(next).seconds*1000;
-  if(online)channel.send({type:'broadcast',event:'question',payload:{host:playerId,ageGroup,index:qIndex,question:next,endAt:end}});
-  showQuestion(next,end);
+  const participantIds=requiredAnswerIds.slice();
+  if(online)channel.send({type:'broadcast',event:'question',payload:{host:playerId,ageGroup,index:qIndex,question:next,endAt:end,participantIds}});
+  showQuestion(next,end,participantIds);
 }
 function launchWinnerCelebration(){
   const oldLayer=document.getElementById('celebrationLayer');if(oldLayer)oldLayer.remove();
