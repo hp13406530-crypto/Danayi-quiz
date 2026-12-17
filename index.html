@@ -74,6 +74,29 @@
     body.age-under7 #visualPrompt{font-size:clamp(48px,12vw,82px)!important;background:linear-gradient(135deg,#fff7df,#effbff)!important;border:2px dashed #ffd68a}
     @media(max-width:600px){.dedication{padding:14px 12px}.install-guide{padding:15px 14px;font-size:14px}.install-guide strong{font-size:17px}}
 
+
+    /* پایان مسابقه: صحنه معرفی قهرمان */
+    .winner-stage{position:relative;isolation:isolate;min-height:370px;margin:12px auto 18px;max-width:680px;border-radius:28px;overflow:hidden;background:radial-gradient(circle at center,#fff8d8 0,#fff 48%,#f2f5ff 100%);border:2px solid #ffe6a1;box-shadow:inset 0 0 35px #ffe9a455}
+    .winner-stage:before,.winner-stage:after{content:"";position:absolute;inset:12%;border:1px dashed #e8c85b;border-radius:50%;pointer-events:none}
+    .winner-stage:after{inset:22%;border-color:#b8c5ff}
+    .winner-center{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(54%,290px);min-height:142px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 12px;border-radius:28px;background:linear-gradient(145deg,#fff8d8,#fff,#fff0f7);border:3px solid #ffd45c;box-shadow:0 0 0 8px #fff8,0 12px 30px #9c7a2c30;text-align:center}
+    .winner-crown{font-size:clamp(34px,8vw,52px);line-height:1.1;animation:crown-bounce 1.3s ease-in-out infinite}
+    .winner-name{font-size:clamp(22px,5.6vw,36px);font-weight:1000;color:#7a4b00;line-height:1.5;overflow-wrap:anywhere;text-shadow:0 2px #fff}
+    .winner-caption{font-size:13px;font-weight:900;color:#9b6b16;margin-top:3px}
+    .orbit-player{position:absolute;z-index:2;left:50%;top:50%;transform-origin:center center;max-width:126px;padding:8px 11px;border-radius:999px;background:#fff;border:2px solid #c9d4ff;box-shadow:0 5px 13px #40508022;font-size:clamp(12px,2.7vw,15px);font-weight:900;color:#34416b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .winner-star{position:absolute;z-index:4;font-size:clamp(20px,5vw,30px);animation:star-twinkle 1s ease-in-out infinite alternate;filter:drop-shadow(0 3px 4px #f4c54288)}
+    .winner-star.s1{left:16%;top:17%}.winner-star.s2{right:15%;top:15%;animation-delay:.3s}.winner-star.s3{left:18%;bottom:16%;animation-delay:.6s}.winner-star.s4{right:17%;bottom:15%;animation-delay:.45s}
+    .winner-ribbon{position:absolute;z-index:1;left:-15%;width:130%;height:9px;top:48%;transform:rotate(-17deg);background:repeating-linear-gradient(90deg,#ff6b9b 0 28px,#ffd84d 28px 56px,#52c7ed 56px 84px,#8a78f7 84px 112px);opacity:.72;filter:drop-shadow(0 3px 2px #7773);animation:ribbon-sway 2.8s ease-in-out infinite alternate}
+    .winner-ribbon.r2{top:57%;transform:rotate(14deg);height:6px;opacity:.5;animation-delay:.5s}
+    .celebration-layer{position:fixed;inset:0;z-index:50;overflow:hidden;pointer-events:none}
+    .confetti-piece{position:absolute;top:-18px;width:9px;height:15px;border-radius:2px;opacity:.95;animation:confetti-fall var(--fall-time,3.8s) linear forwards;transform:rotate(var(--twist,0deg))}
+    @keyframes confetti-fall{to{transform:translate3d(var(--drift,40px),110vh,0) rotate(900deg);opacity:.9}}
+    @keyframes crown-bounce{50%{transform:translateY(-7px) rotate(-5deg)}}
+    @keyframes star-twinkle{to{transform:scale(1.3) rotate(18deg);opacity:.55}}
+    @keyframes ribbon-sway{to{translate:0 9px}}
+    @media(max-width:600px){.winner-stage{min-height:320px;border-radius:22px}.winner-center{width:55%;min-height:125px;padding:12px 8px}.orbit-player{max-width:104px;padding:7px 9px}.winner-stage:before{inset:9%}.winner-stage:after{inset:19%}}
+    @media(prefers-reduced-motion:reduce){.winner-crown,.winner-star,.winner-ribbon,.confetti-piece{animation:none!important}}
+
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
     
   </style>
@@ -160,6 +183,11 @@
     <div class="panel hero">
       <span class="mascot">🏆🎉</span><h1>مسابقه تمام شد!</h1>
       <p id="resultMessage">آفرین به همه بازیکنان!</p>
+      <div id="winnerStage" class="winner-stage" aria-label="جشن معرفی برنده">
+        <div class="winner-ribbon"></div><div class="winner-ribbon r2"></div>
+        <span class="winner-star s1">⭐</span><span class="winner-star s2">✨</span><span class="winner-star s3">🌟</span><span class="winner-star s4">⭐</span>
+        <div id="winnerCenter" class="winner-center"><span class="winner-crown">👑</span><div id="winnerNames" class="winner-name">قهرمان مسابقه</div><div id="winnerCaption" class="winner-caption">بیشترین امتیاز</div></div>
+      </div>
       <h2 id="myFinalScore"></h2>
       <div id="finalScores"></div>
       <div class="row"><button class="primary" id="playAgain">🔁 مسابقه دوباره</button><button class="soft" id="backLobby">بازگشت به اتاق</button></div>
@@ -329,14 +357,43 @@ function advanceQuestion(){
   if(online)channel.send({type:'broadcast',event:'question',payload:{host:playerId,ageGroup,index:qIndex,question:next,endAt:end}});
   showQuestion(next,end);
 }
+function launchWinnerCelebration(){
+  const oldLayer=document.getElementById('celebrationLayer');if(oldLayer)oldLayer.remove();
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const layer=document.createElement('div');layer.id='celebrationLayer';layer.className='celebration-layer';layer.setAttribute('aria-hidden','true');
+  const colors=['#ff5d8f','#ffd43b','#39bde8','#8b79f7','#55d6a5','#ff9f43'];
+  for(let i=0;i<95;i++){
+    const bit=document.createElement('i');bit.className='confetti-piece';bit.style.left=(Math.random()*100)+'vw';
+    bit.style.backgroundColor=colors[i%colors.length];bit.style.setProperty('--fall-time',(2.8+Math.random()*2.2)+'s');
+    bit.style.setProperty('--drift',((Math.random()-.5)*220)+'px');bit.style.setProperty('--twist',(Math.random()*360)+'deg');
+    bit.style.animationDelay=(Math.random()*.9)+'s';layer.append(bit);
+  }
+  document.body.append(layer);setTimeout(()=>layer.remove(),6500);
+}
 function finishMatch(finalScores){
   matchStarted=false;if(timerHandle)clearInterval(timerHandle);
-  const rows=Object.values(players).map(p=>({name:p.name,score:finalScores[p.id]||scores[p.id]||0,id:p.id})).sort((a,b)=>b.score-a.score);
+  const rows=Object.values(players).map(p=>({name:p.name,score:Number(finalScores?.[p.id]??scores[p.id]??p.score??0),id:p.id}))
+    .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fa'));
+  const highScore=rows.length?rows[0].score:0;
+  const winners=rows.filter(p=>p.score===highScore);
+  const others=rows.filter(p=>p.score!==highScore);
   const mine=rows.find(p=>p.id===playerId);
-  $('myFinalScore').textContent='امتیاز تو: '+(mine?.score||0);
-  $('resultMessage').textContent=rows.length&&rows[0].id===playerId?'آفرین قهرمان! نفر اول شدی!':'آفرین! تو ۶۰ سؤال را به پایان رساندی.';
-  $('finalScores').innerHTML='';rows.forEach((p,i)=>{const r=document.createElement('div');r.className='leader';r.innerHTML=`<div>${['🥇','🥈','🥉'][i]||'⭐'} ${escapeHtml(p.name)}</div><div class="rank">${p.score} امتیاز</div>`;$('finalScores').append(r);});
-  show('resultScreen');
+  $('myFinalScore').textContent='امتیاز تو: '+(mine?.score??0);
+  $('resultMessage').textContent=winners.length>1?'مسابقه با تساوی به پایان رسید؛ آفرین به قهرمانان!':'آفرین به همه بازیکنان؛ قهرمان مسابقه مشخص شد!';
+  $('winnerNames').textContent=winners.length?winners.map(p=>p.name).join(' و '):'قهرمان مسابقه';
+  $('winnerCaption').textContent=winners.length>1?'قهرمانان مشترک • '+highScore+' امتیاز':'بیشترین امتیاز • '+highScore+' امتیاز';
+  const stage=$('winnerStage');stage.querySelectorAll('.orbit-player').forEach(el=>el.remove());
+  const radius=window.innerWidth<600?118:145;
+  others.forEach((p,i)=>{
+    const angle=(Math.PI*2*i/Math.max(others.length,1))-(Math.PI/2);
+    const node=document.createElement('div');node.className='orbit-player';node.textContent=p.name;node.title=p.name;
+    node.style.marginLeft='-55px';node.style.marginTop='-17px';
+    node.style.transform='translate('+Math.cos(angle)*radius+'px,'+Math.sin(angle)*radius+'px)';
+    stage.append(node);
+  });
+  $('finalScores').innerHTML='';
+  rows.forEach((p,i)=>{const r=document.createElement('div');r.className='leader';const name=document.createElement('div');name.textContent=(winners.some(w=>w.id===p.id)?'👑 ':(['🥇','🥈','🥉'][i]||'⭐ '))+p.name;const score=document.createElement('div');score.className='rank';score.textContent=p.score+' امتیاز';r.append(name,score);$('finalScores').append(r);});
+  show('resultScreen');launchWinnerCelebration();
 }
 async function leaveRoom(){if(timerHandle)clearInterval(timerHandle);if(channel){try{await channel.untrack();await client.removeChannel(channel);}catch(e){}}channel=null;online=false;matchStarted=false;show('homeScreen');}
 $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom();});
