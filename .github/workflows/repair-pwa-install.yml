@@ -1,0 +1,98 @@
+name: Repair PWA install and refresh flow
+on:
+  push:
+    paths:
+      - "quiz_adventure_pwa_v0_3.zip"
+      - ".github/workflows/repair-pwa-install.yml"
+permissions:
+  contents: write
+jobs:
+  patch-pwa:
+    if: github.event.head_commit.message != 'Apply PWA install and refresh routing fix'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch install flow and refresh routing
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf work && mkdir work
+          unzip -q quiz_adventure_pwa_v0_3.zip -d work
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("work/quiz_adventure_pwa")
+          p=root/"index.html"
+          s=p.read_text(encoding="utf-8")
+          old="""let deferredPrompt=null;
+
+          if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+          window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').disabled=false;});
+          $('installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;return;}const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua)){toast('در Safari دکمه اشتراک‌گذاری را بزن و «افزودن به صفحه اصلی» را انتخاب کن.');}else{toast('در Chrome منوی ⋮ را باز کن و «نصب برنامه» یا «افزودن به صفحه اصلی» را بزن. برای نصب باید سایت با HTTPS باز شده باشد.');}};
+          window.addEventListener('appinstalled',()=>{toast('بازی با موفقیت روی گوشی نصب شد!');$('installBtn').textContent='✅ بازی نصب شده است';});"""
+          new="""let deferredPrompt=null;
+          const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
+          if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('Service worker update failed:',err)));
+          window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب بازی روی گوشی';}});
+          window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast('بازی با موفقیت روی گوشی نصب شد!');const b=$('installBtn');if(b){b.textContent='✅ بازی نصب شده است';b.disabled=true;}});
+          $('installBtn').onclick=async()=>{
+            try{
+              if(typeof navigator.install==='function'){await navigator.install();toast('درخواست نصب به Chrome ارسال شد.');return;}
+              if(deferredPrompt){const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;toast(choice.outcome==='accepted'?'درخواست نصب تأیید شد.':'نصب لغو شد.');return;}
+              if(appIsStandalone()){toast('بازی در حالت نصب‌شده اجرا شده است.');return;}
+              toast('Chrome هنوز پنجره نصب مستقیم را آماده نکرده است. کمی صبر کن و دوباره بزن؛ اگر پنجره باز نشد، از منوی Chrome گزینه «نصب برنامه» را انتخاب کن.');
+            }catch(err){console.error('Install request failed:',err);toast(err&&err.name==='AbortError'?'درخواست نصب لغو شد.':'Chrome نتوانست نصب را آغاز کند؛ صفحه را تازه‌سازی و دوباره امتحان کن.');}
+          };"""
+          if "const appIsStandalone=()" not in s:
+              if s.count(old)!=1: raise SystemExit("Install block did not match exactly once; archive left unchanged.")
+              s=s.replace(old,new,1)
+          s=s.replace("function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id))}",
+          """function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));try{if(id==='homeScreen')sessionStorage.removeItem('danayi_last_screen');else sessionStorage.setItem('danayi_last_screen',id);}catch(e){}}""",1)
+          anchor="applyAgeTheme('over8');"
+          startup="""applyAgeTheme('over8');
+          const previouslyActive=(()=>{try{return sessionStorage.getItem('danayi_last_screen')}catch(e){return null}})();
+          if(appIsStandalone()||(previouslyActive&&previouslyActive!=='homeScreen')){
+            const installButton=$('installBtn');if(installButton)installButton.hidden=true;
+            const guide=document.querySelector('.install-guide');if(guide)guide.hidden=true;
+            $('playNoInstall').textContent='▶ ورود به بازی';
+            show('joinScreen');
+          }"""
+          if "const previouslyActive=" not in s:
+              if s.count(anchor)!=1: raise SystemExit("Startup anchor missing or duplicated.")
+              s=s.replace(anchor,startup,1)
+          p.write_text(s,encoding="utf-8")
+          swp=root/"sw.js"
+          sw="""const CACHE='danayi-pwa-v08-install-refresh-20261217';
+          const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+          self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES);await self.skipWaiting();})()));
+          self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})()));
+          self.addEventListener('fetch',event=>{
+            if(event.request.method!=='GET')return;
+            const url=new URL(event.request.url);if(url.origin!==location.origin)return;
+            const isDocument=event.request.mode==='navigate'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/manifest.webmanifest')||url.pathname.endsWith('/');
+            event.respondWith((async()=>{
+              const cache=await caches.open(CACHE);
+              if(isDocument){
+                try{const response=await fetch(event.request,{cache:'no-store'});if(response&&response.ok)await cache.put(event.request,response.clone());return response;}
+                catch(error){return (await cache.match(event.request))||(await cache.match('./index.html'))||Response.error();}
+              }
+              const cached=await cache.match(event.request);if(cached)return cached;
+              try{const response=await fetch(event.request);if(response&&response.ok)await cache.put(event.request,response.clone());return response;}
+              catch(error){return (await cache.match('./index.html'))||Response.error();}
+            })());
+          });
+          """
+          swp.write_text(sw,encoding="utf-8")
+          print("Patched install event handling, standalone routing, and network-first navigation.")
+          PY
+          rm -f quiz_adventure_pwa_v0_3.zip
+          (cd work && zip -qr ../quiz_adventure_pwa_v0_3.zip quiz_adventure_pwa)
+          unzip -t quiz_adventure_pwa_v0_3.zip
+      - name: Commit patched archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quiz_adventure_pwa_v0_3.zip
+          if git diff --cached --quiet; then echo "No archive changes"; exit 0; fi
+          git commit -m "Apply PWA install and refresh routing fix"
+          git push
