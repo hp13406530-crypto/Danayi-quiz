@@ -6,20 +6,32 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);if(url.origin!==location.origin)return;
   const isDocument=event.request.mode==='navigate'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/manifest.json')||url.pathname.endsWith('/');
+  if(isDocument){
+    const networkUpdate=(async()=>{
+      const cache=await caches.open(CACHE);
+      const response=await fetch(event.request,{cache:'no-store'});
+      if(response&&response.ok)await cache.put(event.request,response.clone());
+      return response;
+    })().catch(()=>null);
+    event.waitUntil(networkUpdate.then(()=>undefined));
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      const cached=await cache.match(event.request)||(await cache.match('./index.html'));
+      if(cached)return cached;
+      return (await networkUpdate)||Response.error();
+    })());
+    return;
+  }
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    if(isDocument){
-      const cached=await cache.match(event.request)||(await cache.match('./index.html'));
-      const networkUpdate=fetch(event.request,{cache:'no-store'}).then(async response=>{
-        if(response&&response.ok)await cache.put(event.request,response.clone());
-        return response;
-      }).catch(()=>null);
-      if(cached){event.waitUntil(networkUpdate.then(()=>undefined));return cached;}
-      const fresh=await networkUpdate;
-      return fresh||Response.error();
+    const cached=await cache.match(event.request);
+    if(cached)return cached;
+    try{
+      const response=await fetch(event.request);
+      if(response&&response.ok)await cache.put(event.request,response.clone());
+      return response;
+    }catch(error){
+      return (await cache.match('./index.html'))||Response.error();
     }
-    const cached=await cache.match(event.request);if(cached)return cached;
-    try{const response=await fetch(event.request);if(response&&response.ok)await cache.put(event.request,response.clone());return response;}
-    catch(error){return (await cache.match('./index.html'))||Response.error();}
   })());
 });
