@@ -1,0 +1,45 @@
+name: Fix Chrome install prompt priority
+on:
+  push:
+    paths:
+      - ".github/workflows/fix-install-prompt-priority.yml"
+      - "quiz_adventure_pwa_v0_3.zip"
+permissions:
+  contents: write
+jobs:
+  patch-install:
+    if: github.event.head_commit.message != 'Prioritize Chrome beforeinstallprompt handler'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reorder native install handlers
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf work && mkdir work
+          unzip -q quiz_adventure_pwa_v0_3.zip -d work
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("work/quiz_adventure_pwa/index.html")
+          s=p.read_text(encoding="utf-8")
+          old="""    if(typeof navigator.install==='function'){await navigator.install();toast('درخواست نصب به Chrome ارسال شد.');return;}
+              if(deferredPrompt){const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;toast(choice.outcome==='accepted'?'درخواست نصب تأیید شد.':'نصب لغو شد.');return;}"""
+          new="""    if(deferredPrompt){const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;toast(choice.outcome==='accepted'?'درخواست نصب تأیید شد.':'نصب لغو شد.');return;}
+              if(typeof navigator.install==='function'){await navigator.install();toast('درخواست نصب به Chrome ارسال شد.');return;}"""
+          if s.count(old)!=1:
+              raise SystemExit(f"Expected exactly one install-handler sequence; found {s.count(old)}. No changes made.")
+          s=s.replace(old,new,1)
+          p.write_text(s,encoding="utf-8")
+          print("The standard beforeinstallprompt event is now attempted before navigator.install().")
+          PY
+          rm -f quiz_adventure_pwa_v0_3.zip
+          (cd work && zip -qr ../quiz_adventure_pwa_v0_3.zip quiz_adventure_pwa)
+          unzip -t quiz_adventure_pwa_v0_3.zip
+      - name: Commit patched archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quiz_adventure_pwa_v0_3.zip
+          if git diff --cached --quiet; then echo "No archive changes"; exit 0; fi
+          git commit -m "Prioritize Chrome beforeinstallprompt handler"
+          git push
