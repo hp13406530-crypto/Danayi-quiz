@@ -37,9 +37,8 @@ jobs:
           p.write_text(s,encoding="utf-8")
           PY
           cd ../..
-          rm -f quiz_adventure_pwa_v0_3.zip
-          zip -qr quiz_adventure_pwa_v0_3.zip quiz_adventure_pwa
-          unzip -t quiz_adventure_pwa_v0_3.zip
+          zip -qr ../quiz_adventure_pwa_v0_3.zip quiz_adventure_pwa
+          unzip -t ../quiz_adventure_pwa_v0_3.zip
       - name: Commit patched archive
         run: |
           git config user.name "github-actions[bot]"
