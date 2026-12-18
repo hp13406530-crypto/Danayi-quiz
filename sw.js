@@ -1,14 +1,9 @@
-const CACHE='danayi-pwa-v18-countdown-fix-20261218';
-// Cache the question bank during installation so first-run practice works offline.
-const FILES=['./','./index.html','./manifest-v2.json','./icon.svg','./icon-192.png','./icon-512.png','./question-bank-v2.js'];
+const CACHE='danayi-pwa-v19-install-fastpath-20261218';
+// Keep installation focused on the one asset required for first-use offline practice.
+// The app shell, manifest, and icons are cached lazily by the fetch handler when requested.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  // The bank is essential for first-use offline practice; fail installation if it cannot be cached.
   await cache.add('./question-bank-v2.js');
-  await Promise.all(FILES.filter(file=>file!=='./question-bank-v2.js').map(async file=>{
-    try{const response=await fetch(file,{cache:'reload'});if(response&&response.ok)await cache.put(file,response);}
-    catch(error){console.warn('Precache skipped:',file,error);}
-  }));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -46,7 +41,6 @@ self.addEventListener('fetch',event=>{
       if(response&&response.ok)await cache.put(event.request,response.clone());
       return response;
     }catch(error){
-      // Never return index.html for a failed JS, image, manifest, or other asset request.
       return Response.error();
     }
   })());
