@@ -226,7 +226,7 @@ let requiredAnswerIds=[], questionAnswers=new Set(), questionAdvanceTriggered=fa
 let presenceReady=false;
 let deferredPrompt=null;
 const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
-if ('serviceWorker' in navigator) window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(err=>console.warn('Service worker registration failed:',err));},{once:true});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(err=>console.warn('Service worker registration failed:',err));
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب بازی روی گوشی';}});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast('بازی با موفقیت روی گوشی نصب شد!');const b=$('installBtn');if(b){b.textContent='✅ بازی نصب شده است';b.disabled=true;}});
 $('installBtn').onclick=async()=>{
