@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="با دانایی؛ دانا شو">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="preload" as="image" href="./icon-512.png" fetchpriority="high">
-  <link rel="manifest" href="./manifest.json">
+  <link rel="manifest" href="./manifest-v2.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>با دانایی؛ دانا شو</title>
   <style>
@@ -208,7 +208,7 @@
 
 const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
 let questionBankPromise=null;
-async function loadQuestionBank(){questionBankPromise ||= import('./question-bank.js');return questionBankPromise;}
+async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-v2.js');return questionBankPromise;}
 
 
 const $ = id => document.getElementById(id);
@@ -321,8 +321,10 @@ async function startMatch(){
   const historyKey='danayi_recent_'+ageGroup;
   let recent=[];try{recent=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
   const keyOf=q=>q[0]+'|'+q[2];
-  let fresh=bank.filter(q=>!recent.includes(keyOf(q)));
-  if(fresh.length<totalQuestions){recent=[];fresh=[...bank];}
+  // Deduplicate within each round as well as against recently played questions.
+  const uniqueBank=[...new Map(bank.map(q=>[keyOf(q),q])).values()];
+  let fresh=uniqueBank.filter(q=>!recent.includes(keyOf(q)));
+  if(fresh.length<totalQuestions){recent=[];fresh=uniqueBank;}
   matchQuestions=shuffle(fresh).slice(0,totalQuestions);
   totalQuestions=matchQuestions.length;
   try{localStorage.setItem(historyKey,JSON.stringify(matchQuestions.map(keyOf)));}catch(e){}
