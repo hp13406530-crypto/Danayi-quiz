@@ -213,7 +213,7 @@
 
 const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
 let questionBankPromise=null;
-async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-v2.js');return questionBankPromise;}
+async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-v2.js?v=20261219-1');return questionBankPromise;}
 
 
 const $ = id => document.getElementById(id);
