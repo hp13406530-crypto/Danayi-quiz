@@ -1,4 +1,4 @@
-const CACHE='danayi-pwa-v17-offline-bank-20261218';
+const CACHE='danayi-pwa-v18-countdown-fix-20261218';
 // Cache the question bank during installation so first-run practice works offline.
 const FILES=['./','./index.html','./manifest-v2.json','./icon.svg','./icon-192.png','./icon-512.png','./question-bank-v2.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
