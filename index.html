@@ -282,6 +282,7 @@ async function joinRoom(){
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
       channel.on('broadcast',{event:'answered'},({payload})=>{if(isHost&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
+      channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
       channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
       channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt, payload.participantIds||[]);show('gameScreen');}});
@@ -371,10 +372,26 @@ function chooseAnswer(i,button){
   channel.send({type:'broadcast',event:'answered',payload:{id:playerId,index:qIndex}});
   if(isHost){players[playerId].score=scores[playerId]||0;renderScores();questionAnswers.add(playerId);checkAllPlayersAnswered();}
 }
+function startTransitionCountdown(seconds=3,advanceAfter=false){
+  if(timerHandle)clearInterval(timerHandle);
+  let remaining=seconds;
+  $('timerLabel').textContent='⏳ سؤال بعدی تا '+remaining+' ثانیه';
+  timerHandle=setInterval(()=>{
+    remaining--;
+    if(remaining>0){$('timerLabel').textContent='⏳ سؤال بعدی تا '+remaining+' ثانیه';return;}
+    clearInterval(timerHandle);timerHandle=null;
+    $('timerLabel').textContent='⏳ آماده‌ای؟';
+    if(advanceAfter){questionAdvanceTriggered=false;advanceQuestion();}
+  },1000);
+}
 function checkAllPlayersAnswered(){
   if(!isHost||!matchStarted||questionAdvanceTriggered)return;
   const required=requiredAnswerIds.length?requiredAnswerIds:[playerId];
-  if(required.every(id=>questionAnswers.has(id)))advanceQuestion();
+  if(required.every(id=>questionAnswers.has(id))){
+    questionAdvanceTriggered=true;
+    if(online)channel.send({type:'broadcast',event:'transition',payload:{host:playerId,seconds:3,index:qIndex}});
+    startTransitionCountdown(3,true);
+  }
 }
 function advanceQuestion(){
   if(!isHost||!matchStarted||questionAdvanceTriggered)return;
