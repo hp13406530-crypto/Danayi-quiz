@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="با دانایی؛ دانا شو">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="preload" as="image" href="./icon-512.png" fetchpriority="high">
-  <link rel="manifest" href="./manifest.json">
+  <link rel="manifest" href="./manifest-v2.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>با دانایی؛ دانا شو</title>
   <style>
@@ -70,7 +70,9 @@
     .dedication{margin:18px auto 16px;max-width:680px;background:linear-gradient(135deg,#fff0f7,#fff8d9 55%,#e8fbff);border:2px solid #ffd3e7;border-radius:24px;color:#8b3568;font-weight:900;font-size:clamp(16px,3.8vw,21px);line-height:2;text-align:center;box-shadow:0 10px 24px rgba(227,113,166,.15);padding:17px 18px}
     .install-guide{margin:18px auto 4px;max-width:680px;text-align:right;background:linear-gradient(145deg,#f1f7ff,#f7f0ff);border:2px solid #dce5ff;border-radius:22px;padding:18px 20px;color:#27385f;box-shadow:0 10px 25px rgba(68,95,160,.10);font-size:15px;line-height:2}
     .install-guide strong{display:block;color:#4b45ad;font-size:18px;margin-bottom:8px}.install-guide p{margin:7px 0;color:#455475}.install-guide ol{padding-right:22px;margin:8px 0}.install-guide li{padding:3px 0;color:#34415f}.install-guide .hint{font-size:13px;color:#64718b}
-    .hero img.mascot{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important;width:230px!important;height:230px!important;min-width:180px!important;min-height:180px!important;max-width:64vw!important;max-height:230px!important;object-fit:contain!important;border-radius:28px;margin:2px auto 10px;filter:drop-shadow(0 10px 14px rgba(34,54,94,.16))}
+    .hero .mascot-frame{position:relative!important;display:grid!important;place-items:center!important;width:230px!important;height:230px!important;min-width:180px!important;max-width:64vw!important;margin:2px auto 10px!important;overflow:hidden;border-radius:28px;background:#fff url("./icon-512.png") center/contain no-repeat;filter:drop-shadow(0 10px 14px rgba(34,54,94,.16))}
+    .hero .mascot-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(54px,14vw,82px);z-index:0}
+    .hero img.mascot{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;inset:0!important;z-index:1!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;object-fit:contain!important;border-radius:0!important;margin:0!important;filter:none!important}
     body.age-under7 .question{font-size:clamp(22px,5vw,30px);background:#fff7df;border:2px solid #ffe4a6;border-radius:18px;padding:12px 15px}
     body.age-under7 #visualPrompt{font-size:clamp(48px,12vw,82px)!important;background:linear-gradient(135deg,#fff7df,#effbff)!important;border:2px dashed #ffd68a}
     @media(max-width:600px){.dedication{padding:14px 12px}.install-guide{padding:15px 14px;font-size:14px}.install-guide strong{font-size:17px}}
@@ -111,7 +113,10 @@
 
   <section id="homeScreen">
     <div class="panel hero">
-      <img class="mascot mascot-girl" src="./icon-512.png" alt="دخترک و پسرک دانایی" width="512" height="512" loading="eager" decoding="sync">
+      <div class="mascot-frame" role="img" aria-label="دخترک و پسرک دانایی">
+        <span class="mascot-fallback" aria-hidden="true">👧🏻📚👦🏻</span>
+        <img class="mascot mascot-girl" src="./icon-512.png" alt="" width="512" height="512" loading="eager" decoding="async">
+      </div>
       <h1>با دانایی؛ دانا شو</h1>
       <div class="panel dedication" aria-label="تقدیم بازی">این بازی به پیشنهاد دخترک عزیزم، یاسی جون طراحی شد. 💗</div>
       <p>با دوستانت رقابت کن، سؤال‌ها را جواب بده و ستاره‌های دانایی جمع کن!</p>
@@ -208,7 +213,7 @@
 
 const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
 let questionBankPromise=null;
-async function loadQuestionBank(){questionBankPromise ||= import('./question-bank.js');return questionBankPromise;}
+async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-v2.js');return questionBankPromise;}
 
 
 const $ = id => document.getElementById(id);
@@ -218,6 +223,7 @@ function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidd
 let client=null, channel=null, online=false, playerId=crypto.randomUUID(), playerName='', room='', isHost=false;
 let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='over8', totalQuestions=20;
 let requiredAnswerIds=[], questionAnswers=new Set(), questionAdvanceTriggered=false;
+let presenceReady=false;
 let deferredPrompt=null;
 const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
 if ('serviceWorker' in navigator) window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(err=>console.warn('Service worker registration failed:',err));},{once:true});
@@ -266,22 +272,26 @@ async function joinRoom(){
   playerName=$('playerName').value.trim().slice(0,18);
   if(!playerName){toast('لطفاً نام بازیکن را وارد کن.');return;}
   room=$('roomCode').value.trim().replace(/\s/g,'').slice(0,8)||'تمرینی';
-  players={};scores={};online=false;isHost=true;
+  players={};scores={};online=false;isHost=false;presenceReady=false;
   $('roomCodeLabel').textContent=room;
   client=room!=='تمرینی'?await connectClient():null;
   if(client && room!=='تمرینی'){
     try{
       channel=client.channel('quiz-room-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
-      channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'over8'};});if(!Object.keys(players).length)players[playerId]={id:playerId,name:playerName,score:0,ageGroup};renderPlayers();});
+      channel.on('presence',{event:'sync'},()=>{refreshRoomPresence();});
       channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
       channel.on('broadcast',{event:'answered'},({payload})=>{if(isHost&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
+      channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
       channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
       channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt, payload.participantIds||[]);show('gameScreen');}});
-      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,joinedAt:Date.now()});resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
-      isHost=Object.keys(channel.presenceState()).length<=1;
+      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,joinedAt:Date.now()});
+        await new Promise(resolve=>{let attempts=0;const check=()=>{refreshRoomPresence();if(presenceReady||attempts++>=25){resolve();return;}setTimeout(check,100);};check();});
+        if(!presenceReady)throw new Error('room presence sync timeout');
+        resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
+      
       $('connectionPill').textContent='اتصال گروهی آنلاین';
       $('roomStatus').textContent='آنلاین • همگام‌سازی فعال';$('roomStatus').className='status';
       await channel.send({type:'broadcast',event:'state-request',payload:{id:playerId}});
@@ -289,6 +299,17 @@ async function joinRoom(){
   }else if(room!=='تمرینی'&&!client){toast('برای اتاق آنلاین ابتدا تنظیم سرور لازم است؛ فعلاً حالت تمرینی فعال شد.');}
   if(!online){players[playerId]={id:playerId,name:playerName,score:0,ageGroup};scores[playerId]=0;$('connectionPill').textContent='حالت تمرینی';$('roomStatus').textContent='تمرینی / محلی';$('roomStatus').className='status off';}
   renderPlayers();show('lobbyScreen');
+}
+function refreshRoomPresence(){
+  if(!channel)return;
+  const members=Object.values(channel.presenceState()).flat().filter(p=>p&&p.id);
+  if(!members.length)return;
+  members.sort((a,b)=>(Number(a.joinedAt)||0)-(Number(b.joinedAt)||0)||String(a.id).localeCompare(String(b.id)));
+  players={};
+  members.forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'over8'};});
+  isHost=members[0].id===playerId;
+  presenceReady=true;
+  renderPlayers();
 }
 function renderPlayers(){
   const list=$('playerList');list.innerHTML='';
@@ -316,13 +337,15 @@ function getQuestionTiming(q){
 
 async function startMatch(){
   let bankModule;try{bankModule=await loadQuestionBank();}catch(e){toast('بارگذاری سؤال‌ها انجام نشد؛ اتصال اینترنت را بررسی کن.');return;}
-  if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
+  if(online&&!presenceReady){toast('در حال هماهنگ‌سازی بازیکنان؛ چند لحظه صبر کن.');return;}if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
   const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:bankModule.QUESTIONS;
   const historyKey='danayi_recent_'+ageGroup;
   let recent=[];try{recent=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(recent))recent=[];}catch(e){recent=[];}
   const keyOf=q=>q[0]+'|'+q[2];
-  let fresh=bank.filter(q=>!recent.includes(keyOf(q)));
-  if(fresh.length<totalQuestions){recent=[];fresh=[...bank];}
+  // Deduplicate within each round as well as against recently played questions.
+  const uniqueBank=[...new Map(bank.map(q=>[keyOf(q),q])).values()];
+  let fresh=uniqueBank.filter(q=>!recent.includes(keyOf(q)));
+  if(fresh.length<totalQuestions){recent=[];fresh=uniqueBank;}
   matchQuestions=shuffle(fresh).slice(0,totalQuestions);
   totalQuestions=matchQuestions.length;
   try{localStorage.setItem(historyKey,JSON.stringify(matchQuestions.map(keyOf)));}catch(e){}
@@ -364,10 +387,26 @@ function chooseAnswer(i,button){
   channel.send({type:'broadcast',event:'answered',payload:{id:playerId,index:qIndex}});
   if(isHost){players[playerId].score=scores[playerId]||0;renderScores();questionAnswers.add(playerId);checkAllPlayersAnswered();}
 }
+function startTransitionCountdown(seconds=3,advanceAfter=false){
+  if(timerHandle)clearInterval(timerHandle);
+  let remaining=seconds;
+  $('timerLabel').textContent='⏳ سؤال بعدی تا '+remaining+' ثانیه';
+  timerHandle=setInterval(()=>{
+    remaining--;
+    if(remaining>0){$('timerLabel').textContent='⏳ سؤال بعدی تا '+remaining+' ثانیه';return;}
+    clearInterval(timerHandle);timerHandle=null;
+    $('timerLabel').textContent='⏳ آماده‌ای؟';
+    if(advanceAfter){questionAdvanceTriggered=false;advanceQuestion();}
+  },1000);
+}
 function checkAllPlayersAnswered(){
   if(!isHost||!matchStarted||questionAdvanceTriggered)return;
   const required=requiredAnswerIds.length?requiredAnswerIds:[playerId];
-  if(required.every(id=>questionAnswers.has(id)))advanceQuestion();
+  if(required.every(id=>questionAnswers.has(id))){
+    questionAdvanceTriggered=true;
+    if(online)channel.send({type:'broadcast',event:'transition',payload:{host:playerId,seconds:3,index:qIndex}});
+    startTransitionCountdown(3,true);
+  }
 }
 function advanceQuestion(){
   if(!isHost||!matchStarted||questionAdvanceTriggered)return;
