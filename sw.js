@@ -1,5 +1,6 @@
 const CACHE='danayi-pwa-v15-fast-first-render-20261218';
 // Cache only the small app shell during installation. The question bank is cached on demand.
+const FILES=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.all(FILES.map(async file=>{try{const response=await fetch(file,{cache:'reload'});if(response&&response.ok)await cache.put(file,response);}catch(error){console.warn('Precache skipped:',file,error);}}));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})()));
 self.addEventListener('fetch',event=>{
