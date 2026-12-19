@@ -1,9 +1,9 @@
-const CACHE='danayi-pwa-v19-install-fastpath-20261218';
+const CACHE='danayi-pwa-v22-balanced-interleaved-20261219';
 // Keep installation focused on the one asset required for first-use offline practice.
 // The app shell, manifest, and icons are cached lazily by the fetch handler when requested.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  await cache.add('./question-bank-v2.js');
+  await cache.add('./question-bank-balanced-v1.js');
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
