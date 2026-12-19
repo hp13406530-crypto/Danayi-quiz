@@ -361,7 +361,7 @@ async function startMatch(){
     // all remaining questions are drawn from logic and puzzles.
     const schoolCategories=['ریاضی','فارسی','علوم','دینی','مطالعات اجتماعی'];
     const perSubject=Math.floor(totalQuestions*3/20);
-    const lastRoundKeys=new Set(played.slice(-totalQuestions));
+    const lastRoundKeys=lastRound;
     const selected=[];
     const chooseCategory=(category,count)=>{
       if(count<=0)return [];
@@ -378,6 +378,21 @@ async function startMatch(){
     chooseCategory('هوش و منطق',totalQuestions-(perSubject*schoolCategories.length));
     matchQuestions=selected;
   }
+  // Mix categories throughout the round instead of presenting subject blocks.
+  matchQuestions=shuffle(matchQuestions);
+  // If a question returns from the immediately preceding round, reshuffle its
+  // four choices and carry the correct-answer index to the new position.
+  matchQuestions=matchQuestions.map(q=>{
+    if(!lastRound.has(keyOf(q)))return q;
+    const original=q[3]||[];
+    if(original.length!==4)return q;
+    let order=shuffle([0,1,2,3]);
+    if(order.every((value,index)=>value===index))order=[1,2,3,0];
+    const next=[...q];
+    next[3]=order.map(index=>original[index]);
+    next[4]=order.indexOf(Number(q[4]));
+    return next;
+  });
   totalQuestions=matchQuestions.length;
   try{localStorage.setItem(historyKey,JSON.stringify([...played,...matchQuestions.map(keyOf)]));}catch(e){}
   qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
