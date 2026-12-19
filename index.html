@@ -136,6 +136,7 @@
       <div class="category-grid">
         <div class="cat"><span>🧩</span>هوش و معما</div><div class="cat"><span>➗</span>ریاضی</div>
         <div class="cat"><span>🔬</span>علوم</div><div class="cat"><span>📚</span>فارسی</div><div class="cat"><span>🕌</span>دینی</div>
+        <div class="cat"><span>🌍</span>مطالعات اجتماعی</div>
       </div>
     </div>
   </section>
@@ -213,7 +214,7 @@
 
 const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
 let questionBankPromise=null;
-async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-v2.js');return questionBankPromise;}
+async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-balanced-v1.js');return questionBankPromise;}
 
 
 const $ = id => document.getElementById(id);
@@ -346,7 +347,13 @@ async function startMatch(){
   let played=[];try{played=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(played))played=[];}catch(e){played=[];}
   // Migrate the previous format: category|question text.
   played=[...new Set(played.map(k=>String(k).includes('|')?String(k).slice(String(k).indexOf('|')+1):String(k)).map(k=>k.replace(/\s+/g,' ').trim()))];
-  const lastRound=new Set(played.slice(-totalQuestions));
+  const lastRoundKey='danayi_last_round_'+ageGroup;
+  const answerPositionKey='danayi_last_answer_positions_'+ageGroup;
+  let previousRound=[];
+  let previousAnswerPositions={};
+  try{previousRound=JSON.parse(localStorage.getItem(lastRoundKey)||'[]');if(!Array.isArray(previousRound))previousRound=[];}catch(e){previousRound=[];}
+  try{previousAnswerPositions=JSON.parse(localStorage.getItem(answerPositionKey)||'{}');if(!previousAnswerPositions||typeof previousAnswerPositions!=='object'||Array.isArray(previousAnswerPositions))previousAnswerPositions={};}catch(e){previousAnswerPositions={};}
+  const lastRound=new Set(previousRound.length?previousRound:played.slice(-totalQuestions));
   let fresh=uniqueBank.filter(q=>!played.includes(keyOf(q)));
   if(fresh.length<totalQuestions){
     // Start a new cycle only when the unused pool cannot fill a complete round.
@@ -354,9 +361,60 @@ async function startMatch(){
     played=[];
   }
   if(fresh.length<totalQuestions)fresh=uniqueBank;
-  matchQuestions=shuffle(fresh).slice(0,totalQuestions);
+  if(ageGroup==='under7'){
+    matchQuestions=shuffle(fresh).slice(0,totalQuestions);
+  }else{
+    // Fixed category quotas: five school subjects receive the same share;
+    // all remaining questions are drawn from logic and puzzles.
+    const schoolCategories=['ریاضی','فارسی','علوم','دینی','مطالعات اجتماعی'];
+    const perSubject=Math.floor(totalQuestions*3/20);
+    const lastRoundKeys=lastRound;
+    const selected=[];
+    const chooseCategory=(category,count)=>{
+      if(count<=0)return [];
+      const pool=uniqueBank.filter(q=>(q[0]||'')===category);
+      let available=pool.filter(q=>!played.includes(keyOf(q)));
+      if(available.length<count)available=pool.filter(q=>!lastRoundKeys.has(keyOf(q)));
+      // If a small category is exhausted, cycle that category only; duplicates
+      // are still prohibited inside the current match.
+      if(available.length<count)available=pool;
+      const chosen=shuffle(available).slice(0,count);
+      chosen.forEach(q=>selected.push(q));
+    };
+    schoolCategories.forEach(category=>chooseCategory(category,perSubject));
+    chooseCategory('هوش و منطق',totalQuestions-(perSubject*schoolCategories.length));
+    matchQuestions=selected;
+  }
+  // Mix categories throughout the round instead of presenting subject blocks.
+  matchQuestions=shuffle(matchQuestions);
+  // A repeated question must not keep the correct answer in its previous slot.
+  matchQuestions=matchQuestions.map(q=>{
+    const key=keyOf(q);
+    if(!lastRound.has(key))return q;
+    const original=q[3]||[];
+    if(original.length!==4)return q;
+    const previousIndex=Object.prototype.hasOwnProperty.call(previousAnswerPositions,key)
+      ? Number(previousAnswerPositions[key]) : Number(q[4]);
+    let order=shuffle([0,1,2,3]);
+    let newCorrectIndex=order.indexOf(Number(q[4]));
+    if(newCorrectIndex===previousIndex){
+      const swapWith=(newCorrectIndex+1)%4;
+      [order[newCorrectIndex],order[swapWith]]=[order[swapWith],order[newCorrectIndex]];
+      newCorrectIndex=order.indexOf(Number(q[4]));
+    }
+    const next=[...q];
+    next[3]=order.map(index=>original[index]);
+    next[4]=newCorrectIndex;
+    return next;
+  });
   totalQuestions=matchQuestions.length;
-  try{localStorage.setItem(historyKey,JSON.stringify([...played,...matchQuestions.map(keyOf)]));}catch(e){}
+  const nextAnswerPositions={};
+  matchQuestions.forEach(q=>{nextAnswerPositions[keyOf(q)]=Number(q[4]);});
+  try{
+    localStorage.setItem(historyKey,JSON.stringify([...played,...matchQuestions.map(keyOf)]));
+    localStorage.setItem(lastRoundKey,JSON.stringify(matchQuestions.map(keyOf)));
+    localStorage.setItem(answerPositionKey,JSON.stringify(nextAnswerPositions));
+  }catch(e){}
   qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
   const firstDuration=getQuestionTiming(matchQuestions[0]).seconds;const firstEnd=Date.now()+firstDuration*1000;
   if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questions:matchQuestions,totalQuestions:matchQuestions.length,index:0,question:matchQuestions[0],endAt:firstEnd,participantIds:Object.keys(players)}});}
