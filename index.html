@@ -346,7 +346,13 @@ async function startMatch(){
   let played=[];try{played=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(played))played=[];}catch(e){played=[];}
   // Migrate the previous format: category|question text.
   played=[...new Set(played.map(k=>String(k).includes('|')?String(k).slice(String(k).indexOf('|')+1):String(k)).map(k=>k.replace(/\s+/g,' ').trim()))];
-  const lastRound=new Set(played.slice(-totalQuestions));
+  const lastRoundKey='danayi_last_round_'+ageGroup;
+  const answerPositionKey='danayi_last_answer_positions_'+ageGroup;
+  let previousRound=[];
+  let previousAnswerPositions={};
+  try{previousRound=JSON.parse(localStorage.getItem(lastRoundKey)||'[]');if(!Array.isArray(previousRound))previousRound=[];}catch(e){previousRound=[];}
+  try{previousAnswerPositions=JSON.parse(localStorage.getItem(answerPositionKey)||'{}');if(!previousAnswerPositions||typeof previousAnswerPositions!=='object'||Array.isArray(previousAnswerPositions))previousAnswerPositions={};}catch(e){previousAnswerPositions={};}
+  const lastRound=new Set(previousRound.length?previousRound:played.slice(-totalQuestions));
   let fresh=uniqueBank.filter(q=>!played.includes(keyOf(q)));
   if(fresh.length<totalQuestions){
     // Start a new cycle only when the unused pool cannot fill a complete round.
@@ -380,21 +386,34 @@ async function startMatch(){
   }
   // Mix categories throughout the round instead of presenting subject blocks.
   matchQuestions=shuffle(matchQuestions);
-  // If a question returns from the immediately preceding round, reshuffle its
-  // four choices and carry the correct-answer index to the new position.
+  // A repeated question must not keep the correct answer in its previous slot.
   matchQuestions=matchQuestions.map(q=>{
-    if(!lastRound.has(keyOf(q)))return q;
+    const key=keyOf(q);
+    if(!lastRound.has(key))return q;
     const original=q[3]||[];
     if(original.length!==4)return q;
+    const previousIndex=Object.prototype.hasOwnProperty.call(previousAnswerPositions,key)
+      ? Number(previousAnswerPositions[key]) : Number(q[4]);
     let order=shuffle([0,1,2,3]);
-    if(order.every((value,index)=>value===index))order=[1,2,3,0];
+    let newCorrectIndex=order.indexOf(Number(q[4]));
+    if(newCorrectIndex===previousIndex){
+      const swapWith=(newCorrectIndex+1)%4;
+      [order[newCorrectIndex],order[swapWith]]=[order[swapWith],order[newCorrectIndex]];
+      newCorrectIndex=order.indexOf(Number(q[4]));
+    }
     const next=[...q];
     next[3]=order.map(index=>original[index]);
-    next[4]=order.indexOf(Number(q[4]));
+    next[4]=newCorrectIndex;
     return next;
   });
   totalQuestions=matchQuestions.length;
-  try{localStorage.setItem(historyKey,JSON.stringify([...played,...matchQuestions.map(keyOf)]));}catch(e){}
+  const nextAnswerPositions={};
+  matchQuestions.forEach(q=>{nextAnswerPositions[keyOf(q)]=Number(q[4]);});
+  try{
+    localStorage.setItem(historyKey,JSON.stringify([...played,...matchQuestions.map(keyOf)]));
+    localStorage.setItem(lastRoundKey,JSON.stringify(matchQuestions.map(keyOf)));
+    localStorage.setItem(answerPositionKey,JSON.stringify(nextAnswerPositions));
+  }catch(e){}
   qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
   const firstDuration=getQuestionTiming(matchQuestions[0]).seconds;const firstEnd=Date.now()+firstDuration*1000;
   if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questions:matchQuestions,totalQuestions:matchQuestions.length,index:0,question:matchQuestions[0],endAt:firstEnd,participantIds:Object.keys(players)}});}
