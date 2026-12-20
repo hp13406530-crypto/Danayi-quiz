@@ -286,7 +286,13 @@ function updateCategoryOptions(){
   select.value=items.some(item=>item[0]===current)?current:'all';
 }
 updateCategoryOptions();
-$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه، تصویری و مناسب آمادگی دبستان هستند.':group==='grade5_7'?'پرسش‌ها بر اساس موضوعات کتاب‌های پایه پنجم، ششم و هفتم تنظیم می‌شوند.':'پرسش‌ها بر اساس کتاب‌های پایه سوم تا پنجم ابتدایی تنظیم می‌شوند.';});
+$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);questionCategory=$('questionCategory').value||'all';$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه، تصویری و مناسب آمادگی دبستان هستند.':group==='grade5_7'?'پرسش‌ها بر اساس موضوعات کتاب‌های پایه پنجم، ششم و هفتم تنظیم می‌شوند.':'پرسش‌ها بر اساس کتاب‌های پایه سوم تا پنجم ابتدایی تنظیم می‌شوند.';syncHostRoomSettings();});
+$('questionCategory').addEventListener('change',()=>{questionCategory=$('questionCategory').value||'all';$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);syncHostRoomSettings();});
+function syncHostRoomSettings(){
+  if(!online||!isHost||!channel)return;
+  channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
+  channel.send({type:'broadcast',event:'room-settings',payload:{host:playerId,ageGroup,questionCategory,totalQuestions}});
+}
 $('playNoInstall').onclick=()=>show('joinScreen');
 $('backHome').onclick=()=>show('homeScreen');
 $('joinBtn').onclick=joinRoom;
@@ -321,6 +327,7 @@ async function joinRoom(){
     try{
       channel=client.channel('quiz-room-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
       channel.on('presence',{event:'sync'},()=>{refreshRoomPresence();});
+      channel.on('broadcast',{event:'room-settings'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);questionCategory=payload.questionCategory||'all';$('questionCategory').value=questionCategory;totalQuestions=Number(payload.totalQuestions)||totalQuestions;$('totalQuestionCount').value=String(totalQuestions);$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);}});
       channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
