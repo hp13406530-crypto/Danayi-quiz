@@ -144,12 +144,13 @@
   <section id="joinScreen" class="hidden">
     <div class="panel">
       <h2>👋 به جمع بازیکنان خوش آمدی!</h2>
-      <label for="ageGroup">رده سنی بازیکن را انتخاب کن</label>
+      <label for="ageGroup">دوره تحصیلی بازیکن را انتخاب کن</label>
       <select id="ageGroup" style="width:100%;padding:15px 16px;border:2px solid #e4e8f4;border-radius:15px;background:#fff;color:var(--ink);font:inherit;margin:8px 0 14px">
-        <option value="under7">🧸 رده سنی زیر ۷ سال</option>
-        <option value="over8" selected>🚀 رده سنی بالای ۸ سال</option>
+        <option value="under7">🧸 پیش‌دبستانی و زیر ۷ سال</option>
+        <option value="grade3_5" selected>📘 پایه سوم تا پنجم ابتدایی</option>
+        <option value="grade5_7">🎓 پایه پنجم تا هفتم</option>
       </select>
-      <p class="hint" id="ageHint">برای گروه زیر ۷ سال، پرسش‌ها کوتاه، تصویری و با جمله‌های ساده هستند.</p>
+      <p class="hint" id="ageHint">سؤال‌ها بر اساس کتاب‌های درسی دوره انتخابی تنظیم می‌شوند.</p>
       <label for="playerName">نامی که دوستانت می‌بینند</label>
       <input id="playerName" maxlength="18" placeholder="مثلاً آرش" autocomplete="nickname">
       <div style="height:12px"></div>
@@ -246,7 +247,7 @@ const screens = ['homeScreen','joinScreen','lobbyScreen','gameScreen','resultScr
 function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));try{if(id==='homeScreen')sessionStorage.removeItem('danayi_last_screen');else sessionStorage.setItem('danayi_last_screen',id);}catch(e){}}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
 let client=null, channel=null, online=false, playerId=crypto.randomUUID(), playerName='', room='', isHost=false;
-let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='over8', totalQuestions=20, questionCategory='all';
+let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='grade3_5', totalQuestions=20, questionCategory='all';
 let requiredAnswerIds=[], questionAnswers=new Set(), questionAdvanceTriggered=false;
 let presenceReady=false;
 let deferredPrompt=null;
@@ -271,17 +272,21 @@ if(appIsStandalone()||(previouslyActive&&previouslyActive!=='homeScreen')){
   $('playNoInstall').textContent='▶ ورود به بازی';
   show('joinScreen');
 }
+const CATEGORY_SETS={
+  under7:[['شکل‌ها','🔷 شکل‌ها'],['حروف فارسی','🔤 حروف فارسی'],['عددها','🔢 عددها'],['رنگ‌ها','🎨 رنگ‌ها'],['حیوانات','🐾 حیوانات'],['طبیعت','🌿 طبیعت'],['وسایل','🧸 وسایل'],['پیش‌دبستانی','🧒 پیش‌دبستانی'],['الگوها','🔁 الگوها'],['اندازه‌ها','📏 اندازه‌ها'],['جهت‌ها','🧭 جهت‌ها'],['بهداشت','🧼 بهداشت']],
+  grade3_5:[['هوش و منطق','🧩 هوش و معما'],['ریاضی','➗ ریاضی'],['علوم','🔬 علوم'],['فارسی','📚 فارسی'],['دینی','🕌 دینی'],['مطالعات اجتماعی','🌍 مطالعات اجتماعی']],
+  grade5_7:[['هوش و منطق','🧩 هوش و منطق'],['ریاضی','➗ ریاضی'],['علوم','🔬 علوم'],['فارسی','📚 فارسی'],['مطالعات اجتماعی','🌍 مطالعات اجتماعی'],['دینی','🕌 دینی'],['انگلیسی','🇬🇧 انگلیسی'],['عربی','📝 عربی'],['کار و فناوری','🛠️ کار و فناوری'],['تفکر و پژوهش','🔎 تفکر و پژوهش']]
+};
 function updateCategoryOptions(){
-  const under7=$('ageGroup').value==='under7';
-  [...$('questionCategory').options].forEach(option=>{
-    if(option.dataset.preschool==='true'){
-      option.hidden=!under7;
-      if(!under7&&option.selected)$('questionCategory').value='all';
-    }
-  });
+  const group=$('ageGroup').value;
+  const select=$('questionCategory');
+  const current=select.value;
+  const items=CATEGORY_SETS[group]||CATEGORY_SETS.grade3_5;
+  select.innerHTML='<option value="all">🌈 همه منابع</option>'+items.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
+  select.value=items.some(item=>item[0]===current)?current:'all';
 }
 updateCategoryOptions();
-$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه و روشن‌اند؛ تصویر، متن پرسش و گزینه‌ها با هم نمایش داده می‌شوند.':'پرسش‌های مناسب ۹ سال به بالا از هوش و معما، ریاضی، علوم، فارسی و دینی.';});
+$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه، تصویری و مناسب آمادگی دبستان هستند.':group==='grade5_7'?'پرسش‌ها بر اساس موضوعات کتاب‌های پایه پنجم، ششم و هفتم تنظیم می‌شوند.':'پرسش‌ها بر اساس کتاب‌های پایه سوم تا پنجم ابتدایی تنظیم می‌شوند.';});
 $('playNoInstall').onclick=()=>show('joinScreen');
 $('backHome').onclick=()=>show('homeScreen');
 $('joinBtn').onclick=joinRoom;
@@ -343,9 +348,11 @@ function refreshRoomPresence(){
   if(!members.length)return;
   members.sort((a,b)=>(Number(a.joinedAt)||0)-(Number(b.joinedAt)||0)||String(a.id).localeCompare(String(b.id)));
   players={};
-  members.forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'over8'};});
+  members.forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'grade3_5'};});
   isHost=members[0].id===playerId;
   const hostMember=members[0];
+  if(hostMember.ageGroup&&hostMember.ageGroup!==ageGroup){ageGroup=hostMember.ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);}
+  $('ageGroup').disabled=!isHost;
   if(hostMember.questionCategory){questionCategory=hostMember.questionCategory;$('questionCategory').value=questionCategory;}
   if(Number(hostMember.totalQuestions)>0){totalQuestions=Number(hostMember.totalQuestions);$('totalQuestionCount').value=String(totalQuestions);}
   $('questionCategory').disabled=!isHost;
@@ -354,7 +361,7 @@ function refreshRoomPresence(){
   renderPlayers();
 }
 function categoryDisplay(value){
-  const labels={'all':'همه منابع','هوش و منطق':'هوش و معما','ریاضی':'ریاضی','علوم':'علوم','فارسی':'فارسی','دینی':'دینی','مطالعات اجتماعی':'مطالعات اجتماعی'};
+  const labels={'all':'همه منابع','هوش و منطق':'هوش و منطق','ریاضی':'ریاضی','علوم':'علوم','فارسی':'فارسی','دینی':'دینی','مطالعات اجتماعی':'مطالعات اجتماعی','انگلیسی':'انگلیسی','عربی':'عربی','کار و فناوری':'کار و فناوری','تفکر و پژوهش':'تفکر و پژوهش'};
   return labels[value]||value||'همه منابع';
 }
 function renderPlayers(){
@@ -384,7 +391,7 @@ function getQuestionTiming(q){
 async function startMatch(){
   let bankModule;try{bankModule=await loadQuestionBank();}catch(e){toast('بارگذاری سؤال‌ها انجام نشد؛ اتصال اینترنت را بررسی کن.');return;}
   if(online&&!presenceReady){toast('در حال هماهنگ‌سازی بازیکنان؛ چند لحظه صبر کن.');return;}if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
-  const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:bankModule.QUESTIONS;
+  const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:ageGroup==='grade5_7'?bankModule.GRADE_5_7_QUESTIONS:bankModule.QUESTIONS;
   const historyKey='danayi_recent_'+ageGroup;
   const keyOf=q=>String(q[2]||'').replace(/\s+/g,' ').trim();
   const sourceBank=questionCategory==='all'?bank:bank.filter(q=>(q[0]||'')===questionCategory);
@@ -402,34 +409,34 @@ async function startMatch(){
   try{previousAnswerPositions=JSON.parse(localStorage.getItem(answerPositionKey)||'{}');if(!previousAnswerPositions||typeof previousAnswerPositions!=='object'||Array.isArray(previousAnswerPositions))previousAnswerPositions={};}catch(e){previousAnswerPositions={};}
   const lastRound=new Set(previousRound.length?previousRound:played.slice(-totalQuestions));
   let fresh=uniqueBank.filter(q=>!played.includes(keyOf(q)));
-  if(fresh.length<totalQuestions){
-    // Start a new cycle only when the unused pool cannot fill a complete round.
-    fresh=uniqueBank.filter(q=>!lastRound.has(keyOf(q)));
-    played=[];
-  }
-  if(fresh.length<totalQuestions)fresh=uniqueBank;
+  // Never repeat early just to reach the requested round length. Start a new
+  // cycle only after every unique question in this selected source was used.
+  if(fresh.length===0){played=[];fresh=[...uniqueBank];}
   if(questionCategory!=='all'||ageGroup==='under7'){
     matchQuestions=shuffle(fresh).slice(0,totalQuestions);
   }else{
-    // Fixed category quotas: five school subjects receive the same share;
-    // all remaining questions are drawn from logic and puzzles.
-    const schoolCategories=['ریاضی','فارسی','علوم','دینی','مطالعات اجتماعی'];
-    const perSubject=Math.floor(totalQuestions*3/20);
-    const lastRoundKeys=lastRound;
     const selected=[];
-    const chooseCategory=(category,count)=>{
-      if(count<=0)return [];
-      const pool=uniqueBank.filter(q=>(q[0]||'')===category);
-      let available=pool.filter(q=>!played.includes(keyOf(q)));
-      if(available.length<count)available=pool.filter(q=>!lastRoundKeys.has(keyOf(q)));
-      // If a small category is exhausted, cycle that category only; duplicates
-      // are still prohibited inside the current match.
-      if(available.length<count)available=pool;
-      const chosen=shuffle(available).slice(0,count);
-      chosen.forEach(q=>selected.push(q));
+    const selectedKeys=new Set();
+    const addFromCategory=(category,count)=>{
+      if(count<=0)return;
+      const pool=shuffle(fresh.filter(q=>(q[0]||'')===category&&!selectedKeys.has(keyOf(q))));
+      pool.slice(0,count).forEach(q=>{selected.push(q);selectedKeys.add(keyOf(q));});
     };
-    schoolCategories.forEach(category=>chooseCategory(category,perSubject));
-    chooseCategory('هوش و منطق',totalQuestions-(perSubject*schoolCategories.length));
+    if(ageGroup==='grade5_7'){
+      const subjects=['ریاضی','فارسی','علوم','مطالعات اجتماعی','دینی','انگلیسی','عربی','کار و فناوری','تفکر و پژوهش'];
+      const quota=Math.floor(totalQuestions/10);
+      subjects.forEach(category=>addFromCategory(category,quota));
+      addFromCategory('هوش و منطق',totalQuestions-(quota*subjects.length));
+    }else{
+      const subjects=['ریاضی','فارسی','علوم','دینی','مطالعات اجتماعی'];
+      const quota=Math.floor(totalQuestions*3/20);
+      subjects.forEach(category=>addFromCategory(category,quota));
+      addFromCategory('هوش و منطق',totalQuestions-(quota*subjects.length));
+    }
+    // If a category has too few unused questions, fill only with other unused
+    // questions. The same question can never appear twice in one round.
+    const remaining=shuffle(fresh.filter(q=>!selectedKeys.has(keyOf(q))));
+    remaining.slice(0,Math.max(0,totalQuestions-selected.length)).forEach(q=>{selected.push(q);selectedKeys.add(keyOf(q));});
     matchQuestions=selected;
   }
   // Mix categories throughout the round instead of presenting subject blocks.
@@ -455,7 +462,7 @@ async function startMatch(){
     return next;
   });
   totalQuestions=matchQuestions.length;
-  if(matchQuestions.length<Number($('totalQuestionCount').value||20))toast('این منبع سؤال‌های کمتری دارد؛ مسابقه با '+matchQuestions.length+' سؤال آغاز می‌شود.');
+  if(matchQuestions.length<Number($('totalQuestionCount').value||20))toast('برای جلوگیری از تکرار، این منبع فعلاً '+matchQuestions.length+' سؤال تازه دارد؛ مسابقه با همین تعداد آغاز می‌شود.');
   const nextAnswerPositions={};
   matchQuestions.forEach(q=>{nextAnswerPositions[keyOf(q)]=Number(q[4]);});
   try{
