@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - quality-performance-fixes-2026-12-20
+      - expand-question-banks-100-per-subject-2026-12-20
   pull_request:
     branches:
       - optimize-startup-2026-12-18
+      - quality-performance-fixes-2026-12-20
 
 jobs:
   validate:
