@@ -35,22 +35,23 @@ const countByCategory = list => list.reduce((out, q) => {
 }, {});
 
 const grade3Categories = countByCategory(QUESTIONS);
-assert.equal(counts.grade3to5, 465, 'grade 3–5 bank count');
-assert.equal(grade3Categories['ریاضی'], 70, 'grade 3–5 mathematics count');
-assert.equal(grade3Categories['علوم'], 73, 'grade 3–5 science count');
-assert.equal(grade3Categories['فارسی'], 62, 'grade 3–5 Persian count');
-assert.equal(grade3Categories['دینی'], 60, 'grade 3–5 religious studies count');
+assert.equal(counts.grade3to5, 475, 'grade 3–5 bank count');
+assert.equal(grade3Categories['ریاضی'], 73, 'grade 3–5 mathematics count');
+assert.equal(grade3Categories['علوم'], 75, 'grade 3–5 science count');
+assert.equal(grade3Categories['فارسی'], 64, 'grade 3–5 Persian count');
+assert.equal(grade3Categories['دینی'], 63, 'grade 3–5 religious studies count');
 assert.equal(grade3Categories['مطالعات اجتماعی'], 100, 'grade 3–5 social studies target count');
 assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank count');
 
-assert.equal(counts.preschool, 282, 'preschool bank count');
+assert.equal(counts.preschool, 297, 'preschool bank count');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
+for (const [category, expected] of Object.entries({"شکل‌ها":22,"حروف فارسی":25,"عددها":28,"رنگ‌ها":19,"حیوانات":24,"طبیعت":21,"وسایل":16,"پیش‌دبستانی":19,"الگوها":16,"اندازه‌ها":16,"جهت‌ها":16,"بهداشت":17,"خوراکی‌ها":12,"ایمنی":15,"احساسات":15,"زندگی روزمره":16})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
 for (const category of ["شکل‌ها","حروف فارسی","عددها","رنگ‌ها","حیوانات","طبیعت","وسایل","پیش‌دبستانی","الگوها","اندازه‌ها","جهت‌ها","بهداشت","خوراکی‌ها","ایمنی","احساسات","زندگی روزمره"]) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
 }
 
 const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
-assert.equal(counts.grade5to7, 402, 'grade 5–7 bank count');
+assert.equal(counts.grade5to7, 413, 'grade 5–7 bank count');
 for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
   assert.equal(grade57Categories[category], {"ریاضی":41,"علوم":41,"فارسی":41,"مطالعات اجتماعی":40,"دینی":41,"انگلیسی":40,"عربی":40,"کار و فناوری":39,"تفکر و پژوهش":40,"هوش و منطق":39}[category], 'grade 5–7 category count: ' + category);
 }
