@@ -45,7 +45,7 @@ assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank c
 
 assert.equal(counts.preschool, 512, 'preschool bank count');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
-for (const [category, expected] of Object.entries({"شکل‌ها":32,"حروف فارسی":35,"عددها":39,"رنگ‌ها":30,"حیوانات":34,"طبیعت":32,"وسایل":30,"پیش‌دبستانی":30,"الگوها":30,"اندازه‌ها":29,"جهت‌ها":29,"بهداشت":29,"خوراکی‌ها":29,"ایمنی":30,"احساسات":30,"زندگی روزمره":28})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
+for (const [category, expected] of Object.entries({"شکل‌ها":33,"حروف فارسی":36,"عددها":40,"رنگ‌ها":31,"حیوانات":35,"طبیعت":33,"وسایل":31,"پیش‌دبستانی":31,"الگوها":31,"اندازه‌ها":30,"جهت‌ها":30,"بهداشت":30,"خوراکی‌ها":30,"ایمنی":31,"احساسات":31,"زندگی روزمره":29})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
 for (const category of ["شکل‌ها","حروف فارسی","عددها","رنگ‌ها","حیوانات","طبیعت","وسایل","پیش‌دبستانی","الگوها","اندازه‌ها","جهت‌ها","بهداشت","خوراکی‌ها","ایمنی","احساسات","زندگی روزمره"]) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
 }
