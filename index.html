@@ -70,7 +70,7 @@
     .dedication{margin:18px auto 16px;max-width:680px;background:linear-gradient(135deg,#fff0f7,#fff8d9 55%,#e8fbff);border:2px solid #ffd3e7;border-radius:24px;color:#8b3568;font-weight:900;font-size:clamp(16px,3.8vw,21px);line-height:2;text-align:center;box-shadow:0 10px 24px rgba(227,113,166,.15);padding:17px 18px}
     .install-guide{margin:18px auto 4px;max-width:680px;text-align:right;background:linear-gradient(145deg,#f1f7ff,#f7f0ff);border:2px solid #dce5ff;border-radius:22px;padding:18px 20px;color:#27385f;box-shadow:0 10px 25px rgba(68,95,160,.10);font-size:15px;line-height:2}
     .install-guide strong{display:block;color:#4b45ad;font-size:18px;margin-bottom:8px}.install-guide p{margin:7px 0;color:#455475}.install-guide ol{padding-right:22px;margin:8px 0}.install-guide li{padding:3px 0;color:#34415f}.install-guide .hint{font-size:13px;color:#64718b}
-    .hero .mascot-frame{position:relative!important;display:grid!important;place-items:center!important;width:230px!important;height:230px!important;min-width:180px!important;max-width:64vw!important;margin:2px auto 10px!important;overflow:hidden;border-radius:28px;background:#fff url("./icon-512.png") center/contain no-repeat;filter:drop-shadow(0 10px 14px rgba(34,54,94,.16))}
+    .hero .mascot-frame{position:relative!important;display:grid!important;place-items:center!important;width:230px!important;height:230px!important;min-width:180px!important;max-width:64vw!important;margin:2px auto 10px!important;overflow:hidden;border-radius:28px;background:#fff;filter:drop-shadow(0 10px 14px rgba(34,54,94,.16))}
     .hero .mascot-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(54px,14vw,82px);z-index:0}
     .hero img.mascot{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;inset:0!important;z-index:1!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;object-fit:contain!important;border-radius:0!important;margin:0!important;filter:none!important}
     body.age-under7 .question{font-size:clamp(22px,5vw,30px);background:#fff7df;border:2px solid #ffe4a6;border-radius:18px;padding:12px 15px}
@@ -104,7 +104,7 @@
     
   </style>
 </head>
-<body class="age-over8">
+<body class="age-school">
 <div class="wrap">
   <header class="top">
     <div class="brand"><div class="logo">✨</div><span>با دانایی؛ دانا شو</span></div>
@@ -115,7 +115,7 @@
     <div class="panel hero">
       <div class="mascot-frame" role="img" aria-label="دخترک و پسرک دانایی">
         <span class="mascot-fallback" aria-hidden="true">👧🏻📚👦🏻</span>
-        <img class="mascot mascot-girl" src="./icon-512.png" alt="" width="512" height="512" loading="eager" decoding="async">
+        <img class="mascot mascot-girl" src="./icon-512.png" alt="" width="512" height="512" loading="eager" fetchpriority="high" decoding="async">
       </div>
       <h1>با دانایی؛ دانا شو</h1>
       <div class="panel dedication" aria-label="تقدیم بازی">این بازی به پیشنهاد دخترک عزیزم، یاسی جون طراحی شد. 💗</div>
@@ -230,7 +230,7 @@
       <div class="row"><button class="primary" id="playAgain">🔁 مسابقه دوباره</button><button class="soft" id="backLobby">بازگشت به اتاق</button></div>
     </div>
   </section>
-  <div class="footer">ماجراجویی دانایی • نسخه آزمایشی ۰٫۳ • دو رده سنی کودک و نوجوان</div>
+  <div class="footer">ماجراجویی دانایی • پیش‌دبستانی و دوره‌های دبستان</div>
 </div>
 <div id="toast" class="toast hidden"></div>
 
@@ -239,7 +239,11 @@
 
 const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
 let questionBankPromise=null;
-async function loadQuestionBank(){questionBankPromise ||= import('./question-bank-balanced-v1.js');return questionBankPromise;}
+function loadQuestionBank(){
+  if(!questionBankPromise)questionBankPromise=import('./question-bank-balanced-v1.js').catch(error=>{questionBankPromise=null;throw error;});
+  return questionBankPromise;
+}
+function warmQuestionBank(){loadQuestionBank().catch(()=>{});}
 
 
 const $ = id => document.getElementById(id);
@@ -263,17 +267,17 @@ $('installBtn').onclick=async()=>{
     toast('Chrome هنوز پنجره نصب مستقیم را آماده نکرده است. کمی صبر کن و دوباره بزن؛ اگر پنجره باز نشد، از منوی Chrome گزینه «نصب برنامه» را انتخاب کن.');
   }catch(err){console.error('Install request failed:',err);toast(err&&err.name==='AbortError'?'درخواست نصب لغو شد.':'Chrome نتوانست نصب را آغاز کند؛ صفحه را تازه‌سازی و دوباره امتحان کن.');}
 };
-function applyAgeTheme(group){document.body.classList.toggle('age-under7',group==='under7');document.body.classList.toggle('age-over8',group!=='under7');const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.setAttribute('content',group==='under7'?'#ff79b5':'#536dfe');}
-applyAgeTheme('over8');
+function applyAgeTheme(group){document.body.classList.toggle('age-under7',group==='under7');document.body.classList.toggle('age-school',group!=='under7');const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.setAttribute('content',group==='under7'?'#ff79b5':'#536dfe');}
+applyAgeTheme('grade3_5');
 const previouslyActive=(()=>{try{return sessionStorage.getItem('danayi_last_screen')}catch(e){return null}})();
 if(appIsStandalone()||(previouslyActive&&previouslyActive!=='homeScreen')){
   const installButton=$('installBtn');if(installButton)installButton.hidden=true;
   const guide=document.querySelector('.install-guide');if(guide)guide.hidden=true;
   $('playNoInstall').textContent='▶ ورود به بازی';
-  show('joinScreen');
+  show('joinScreen');warmQuestionBank();
 }
 const CATEGORY_SETS={
-  under7:[['شکل‌ها','🔷 شکل‌ها'],['حروف فارسی','🔤 حروف فارسی'],['عددها','🔢 عددها'],['رنگ‌ها','🎨 رنگ‌ها'],['حیوانات','🐾 حیوانات'],['طبیعت','🌿 طبیعت'],['وسایل','🧸 وسایل'],['پیش‌دبستانی','🧒 پیش‌دبستانی'],['الگوها','🔁 الگوها'],['اندازه‌ها','📏 اندازه‌ها'],['جهت‌ها','🧭 جهت‌ها'],['بهداشت','🧼 بهداشت']],
+  under7:[['شکل‌ها','🔷 شکل‌ها'],['حروف فارسی','🔤 حروف فارسی'],['عددها','🔢 عددها'],['رنگ‌ها','🎨 رنگ‌ها'],['حیوانات','🐾 حیوانات'],['طبیعت','🌿 طبیعت'],['وسایل','🧸 وسایل'],['پیش‌دبستانی','🧒 پیش‌دبستانی'],['الگوها','🔁 الگوها'],['اندازه‌ها','📏 اندازه‌ها'],['جهت‌ها','🧭 جهت‌ها'],['بهداشت','🧼 بهداشت'],['خوراکی‌ها','🍉 خوراکی‌ها'],['ایمنی','🦺 ایمنی'],['احساسات','💗 احساسات'],['زندگی روزمره','🏡 زندگی روزمره']],
   grade3_5:[['هوش و منطق','🧩 هوش و معما'],['ریاضی','➗ ریاضی'],['علوم','🔬 علوم'],['فارسی','📚 فارسی'],['دینی','🕌 دینی'],['مطالعات اجتماعی','🌍 مطالعات اجتماعی']],
   grade5_7:[['هوش و منطق','🧩 هوش و منطق'],['ریاضی','➗ ریاضی'],['علوم','🔬 علوم'],['فارسی','📚 فارسی'],['مطالعات اجتماعی','🌍 مطالعات اجتماعی'],['دینی','🕌 دینی'],['انگلیسی','🇬🇧 انگلیسی'],['عربی','📝 عربی'],['کار و فناوری','🛠️ کار و فناوری'],['تفکر و پژوهش','🔎 تفکر و پژوهش']]
 };
@@ -293,9 +297,9 @@ function syncHostRoomSettings(){
   channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
   channel.send({type:'broadcast',event:'room-settings',payload:{host:playerId,ageGroup,questionCategory,totalQuestions}});
 }
-$('playNoInstall').onclick=()=>show('joinScreen');
+$('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();};
 $('backHome').onclick=()=>show('homeScreen');
-$('joinBtn').onclick=joinRoom;
+$('joinBtn').onclick=()=>{warmQuestionBank();joinRoom();};
 $('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
 $('startBtn').onclick=startMatch;
 $('leaveBtn').onclick=leaveRoom;
@@ -369,7 +373,7 @@ function refreshRoomPresence(){
   renderPlayers();
 }
 function categoryDisplay(value){
-  const labels={'all':'همه منابع','هوش و منطق':'هوش و منطق','ریاضی':'ریاضی','علوم':'علوم','فارسی':'فارسی','دینی':'دینی','مطالعات اجتماعی':'مطالعات اجتماعی','انگلیسی':'انگلیسی','عربی':'عربی','کار و فناوری':'کار و فناوری','تفکر و پژوهش':'تفکر و پژوهش'};
+  const labels={'all':'همه منابع','هوش و منطق':'هوش و منطق','ریاضی':'ریاضی','علوم':'علوم','فارسی':'فارسی','دینی':'دینی','مطالعات اجتماعی':'مطالعات اجتماعی','انگلیسی':'انگلیسی','عربی':'عربی','کار و فناوری':'کار و فناوری','تفکر و پژوهش':'تفکر و پژوهش','خوراکی‌ها':'خوراکی‌ها','ایمنی':'ایمنی','احساسات':'احساسات','زندگی روزمره':'زندگی روزمره'};
   return labels[value]||value||'همه منابع';
 }
 function renderPlayers(){
@@ -381,7 +385,8 @@ function renderScores(){
   $('liveScores').innerHTML='';all.forEach((p,i)=>{const row=document.createElement('div');row.className='leader';row.innerHTML=`<div>${i+1}. ${escapeHtml(p.name)}</div><div class="rank">${p.score} امتیاز</div>`;$('liveScores').append(row);});
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function shuffle(a){return [...a].sort(()=>Math.random()-.5);}
+// Uniform Fisher–Yates shuffle: unbiased and linear-time.
+function shuffle(a){const out=[...a];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 // زمان‌بندی متناسب با سختی سؤال: آسان ۱۵، متوسط ۳۰ و دشوار ۵۰ ثانیه.
 function getQuestionTiming(q){
   const category=q[0]||'', t=q[2]||'';
@@ -409,13 +414,9 @@ async function startMatch(){
   let played=[];try{played=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(played))played=[];}catch(e){played=[];}
   // Migrate the previous format: category|question text.
   played=[...new Set(played.map(k=>String(k).includes('|')?String(k).slice(String(k).indexOf('|')+1):String(k)).map(k=>k.replace(/\s+/g,' ').trim()))];
-  const lastRoundKey='danayi_last_round_'+ageGroup;
   const answerPositionKey='danayi_last_answer_positions_'+ageGroup;
-  let previousRound=[];
   let previousAnswerPositions={};
-  try{previousRound=JSON.parse(localStorage.getItem(lastRoundKey)||'[]');if(!Array.isArray(previousRound))previousRound=[];}catch(e){previousRound=[];}
   try{previousAnswerPositions=JSON.parse(localStorage.getItem(answerPositionKey)||'{}');if(!previousAnswerPositions||typeof previousAnswerPositions!=='object'||Array.isArray(previousAnswerPositions))previousAnswerPositions={};}catch(e){previousAnswerPositions={};}
-  const lastRound=new Set(previousRound.length?previousRound:played.slice(-totalQuestions));
   let fresh=uniqueBank.filter(q=>!played.includes(keyOf(q)));
   // Never repeat early just to reach the requested round length. Start a new
   // cycle only after every unique question in this selected source was used.
@@ -449,25 +450,20 @@ async function startMatch(){
   }
   // Mix categories throughout the round instead of presenting subject blocks.
   matchQuestions=shuffle(matchQuestions);
-  // A repeated question must not keep the correct answer in its previous slot.
+  // Shuffle all answer choices on every round. If a question is repeated,
+  // its correct answer is guaranteed to move to a different position.
   matchQuestions=matchQuestions.map(q=>{
-    const key=keyOf(q);
-    if(!lastRound.has(key))return q;
-    const original=q[3]||[];
+    const key=keyOf(q),original=q[3]||[];
     if(original.length!==4)return q;
-    const previousIndex=Object.prototype.hasOwnProperty.call(previousAnswerPositions,key)
-      ? Number(previousAnswerPositions[key]) : Number(q[4]);
-    let order=shuffle([0,1,2,3]);
+    const previousIndex=Object.prototype.hasOwnProperty.call(previousAnswerPositions,key)?Number(previousAnswerPositions[key]):-1;
+    const order=shuffle([0,1,2,3]);
     let newCorrectIndex=order.indexOf(Number(q[4]));
-    if(newCorrectIndex===previousIndex){
-      const swapWith=(newCorrectIndex+1)%4;
+    if(previousIndex>=0&&newCorrectIndex===previousIndex){
+      const swapWith=(newCorrectIndex+1+Math.floor(Math.random()*3))%4;
       [order[newCorrectIndex],order[swapWith]]=[order[swapWith],order[newCorrectIndex]];
       newCorrectIndex=order.indexOf(Number(q[4]));
     }
-    const next=[...q];
-    next[3]=order.map(index=>original[index]);
-    next[4]=newCorrectIndex;
-    return next;
+    const next=[...q];next[3]=order.map(index=>original[index]);next[4]=newCorrectIndex;return next;
   });
   totalQuestions=matchQuestions.length;
   if(matchQuestions.length<Number($('totalQuestionCount').value||20))toast('برای جلوگیری از تکرار، این منبع فعلاً '+matchQuestions.length+' سؤال تازه دارد؛ مسابقه با همین تعداد آغاز می‌شود.');
@@ -475,7 +471,6 @@ async function startMatch(){
   matchQuestions.forEach(q=>{nextAnswerPositions[keyOf(q)]=Number(q[4]);});
   try{
     localStorage.setItem(historyKey,JSON.stringify([...played,...matchQuestions.map(keyOf)]));
-    localStorage.setItem(lastRoundKey,JSON.stringify(matchQuestions.map(keyOf)));
     localStorage.setItem(answerPositionKey,JSON.stringify(nextAnswerPositions));
   }catch(e){}
   qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
