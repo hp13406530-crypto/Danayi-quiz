@@ -39,6 +39,7 @@ assert.equal(counts.grade3to5, 395, 'grade 3–5 bank should include two curated
 assert.equal(grade3Categories['مطالعات اجتماعی'], 92, 'grade 3–5 social studies expansion count');
 assert.equal(grade3Categories['هوش و منطق'], 98, 'expanded logic bank count');
 
+assert.equal(counts.preschool, 169, 'preschool bank should include current curated expansions');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
 for (const category of ['خوراکی‌ها', 'ایمنی', 'احساسات', 'زندگی روزمره']) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
