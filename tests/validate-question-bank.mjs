@@ -43,17 +43,17 @@ assert.equal(grade3Categories['دینی'], 100, 'grade 3–5 religious studies c
 assert.equal(grade3Categories['مطالعات اجتماعی'], 100, 'grade 3–5 social studies target count');
 assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank count');
 
-assert.equal(counts.preschool, 512, 'preschool bank count');
+assert.equal(counts.preschool, 528, 'preschool bank count');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
-for (const [category, expected] of Object.entries({"شکل‌ها":33,"حروف فارسی":36,"عددها":40,"رنگ‌ها":31,"حیوانات":35,"طبیعت":33,"وسایل":31,"پیش‌دبستانی":31,"الگوها":31,"اندازه‌ها":30,"جهت‌ها":30,"بهداشت":30,"خوراکی‌ها":30,"ایمنی":31,"احساسات":31,"زندگی روزمره":29})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
+for (const [category, expected] of Object.entries({"شکل‌ها":34,"حروف فارسی":37,"عددها":41,"رنگ‌ها":32,"حیوانات":36,"طبیعت":34,"وسایل":32,"پیش‌دبستانی":32,"الگوها":32,"اندازه‌ها":31,"جهت‌ها":31,"بهداشت":31,"خوراکی‌ها":31,"ایمنی":32,"احساسات":32,"زندگی روزمره":30})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
 for (const category of ["شکل‌ها","حروف فارسی","عددها","رنگ‌ها","حیوانات","طبیعت","وسایل","پیش‌دبستانی","الگوها","اندازه‌ها","جهت‌ها","بهداشت","خوراکی‌ها","ایمنی","احساسات","زندگی روزمره"]) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
 }
 
 const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
-assert.equal(counts.grade5to7, 562, 'grade 5–7 bank count');
+assert.equal(counts.grade5to7, 572, 'grade 5–7 bank count');
 for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
-  assert.equal(grade57Categories[category], {"ریاضی":61,"علوم":60,"فارسی":57,"مطالعات اجتماعی":58,"دینی":55,"انگلیسی":55,"عربی":53,"کار و فناوری":53,"تفکر و پژوهش":55,"هوش و منطق":55}[category], 'grade 5–7 category count: ' + category);
+  assert.equal(grade57Categories[category], {"ریاضی":62,"علوم":61,"فارسی":58,"مطالعات اجتماعی":59,"دینی":56,"انگلیسی":56,"عربی":54,"کار و فناوری":54,"تفکر و پژوهش":56,"هوش و منطق":56}[category], 'grade 5–7 category count: ' + category);
 }
 
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
