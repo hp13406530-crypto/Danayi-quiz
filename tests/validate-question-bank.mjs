@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { QUESTIONS, PRESCHOOL_QUESTIONS, GRADE_5_7_QUESTIONS } from '../question-bank-balanced-v1.js';
+
+const normalize = value => String(value ?? '').normalize('NFKC').replace(/\\s+/g, ' ').trim().toLowerCase();
+
+function validateBank(name, questions) {
+  assert.ok(Array.isArray(questions) && questions.length > 0, name + ': bank must not be empty');
+  const seen = new Set();
+  for (const [index, q] of questions.entries()) {
+    assert.ok(Array.isArray(q) && q.length >= 6, name + ': malformed question at ' + index);
+    assert.ok(typeof q[0] === 'string' && q[0].trim(), name + ': missing category at ' + index);
+    assert.ok(typeof q[2] === 'string' && q[2].trim(), name + ': missing prompt at ' + index);
+    assert.ok(Array.isArray(q[3]) && q[3].length === 4, name + ': each question must have four options at ' + index);
+    assert.ok(q[3].every(option => typeof option === 'string' && option.trim()), name + ': empty option at ' + index);
+    assert.equal(new Set(q[3].map(normalize)).size, 4, name + ': duplicate options at ' + index);
+    assert.ok(Number.isInteger(q[4]) && q[4] >= 0 && q[4] < 4, name + ': invalid answer index at ' + index);
+    assert.ok(['easy', 'medium', 'hard'].includes(q[5]), name + ': missing or invalid difficulty at ' + index);
+    const key = normalize(q[2]);
+    assert.ok(!seen.has(key), name + ': duplicate prompt "' + q[2] + '"');
+    seen.add(key);
+  }
+  return questions.length;
+}
+
+const counts = {
+  grade3to5: validateBank('grade3to5', QUESTIONS),
+  preschool: validateBank('preschool', PRESCHOOL_QUESTIONS),
+  grade5to7: validateBank('grade5to7', GRADE_5_7_QUESTIONS)
+};
+
+const countByCategory = list => list.reduce((out, q) => {
+  out[q[0]] = (out[q[0]] || 0) + 1;
+  return out;
+}, {});
+
+const grade3Categories = countByCategory(QUESTIONS);
+assert.equal(counts.grade3to5, 275, 'grade 3–5 bank should include the expanded source set');
+assert.equal(grade3Categories['مطالعات اجتماعی'], 72, 'grade 3–5 social studies must be available');
+assert.equal(grade3Categories['هوش و منطق'], 78, 'expanded logic bank must be included');
+
+const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
+for (const category of ['خوراکی‌ها', 'ایمنی', 'احساسات', 'زندگی روزمره']) {
+  assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
+}
+
+const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
+assert.equal(counts.grade5to7, 200);
+for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
+  assert.equal(grade57Categories[category], 20, 'grade 5–7 category must contain 20 questions: ' + category);
+}
+
+const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+assert.match(app, /function shuffle\(a\).*for\(let i=out\.length-1;i>0;i--\)/s, 'Fisher–Yates shuffle must be used');
+assert.match(app, /warmQuestionBank\(\)/, 'question bank must be warmed before start');
+assert.match(app, /previousIndex>=0&&newCorrectIndex===previousIndex/, 'repeated question answer position must rotate');
+assert.doesNotMatch(app, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
+assert.match(sw, /danayi-pwa-v25-question-prewarm-20261220/, 'service worker cache version must be refreshed');
+
+console.log('Question bank and PWA checks passed:', JSON.stringify(counts));
