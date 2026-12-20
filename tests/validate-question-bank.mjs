@@ -51,9 +51,9 @@ for (const category of ["شکل‌ها","حروف فارسی","عددها","رن
 }
 
 const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
-assert.equal(counts.grade5to7, 552, 'grade 5–7 bank count');
+assert.equal(counts.grade5to7, 562, 'grade 5–7 bank count');
 for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
-  assert.equal(grade57Categories[category], {"ریاضی":60,"علوم":59,"فارسی":56,"مطالعات اجتماعی":57,"دینی":54,"انگلیسی":54,"عربی":52,"کار و فناوری":52,"تفکر و پژوهش":54,"هوش و منطق":54}[category], 'grade 5–7 category count: ' + category);
+  assert.equal(grade57Categories[category], {"ریاضی":61,"علوم":60,"فارسی":57,"مطالعات اجتماعی":58,"دینی":55,"انگلیسی":55,"عربی":53,"کار و فناوری":53,"تفکر و پژوهش":55,"هوش و منطق":55}[category], 'grade 5–7 category count: ' + category);
 }
 
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
