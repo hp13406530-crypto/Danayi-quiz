@@ -35,20 +35,20 @@ const countByCategory = list => list.reduce((out, q) => {
 }, {});
 
 const grade3Categories = countByCategory(QUESTIONS);
-assert.equal(counts.grade3to5, 417, 'grade 3–5 bank should include four curated expansion batches');
-assert.equal(grade3Categories['مطالعات اجتماعی'], 96, 'grade 3–5 social studies expansion count');
+assert.equal(counts.grade3to5, 421, 'grade 3–5 bank should include five curated expansion batches');
+assert.equal(grade3Categories['مطالعات اجتماعی'], 100, 'grade 3–5 social studies target count');
 assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank count');
 
-assert.equal(counts.preschool, 201, 'preschool bank should include four curated expansions');
+assert.equal(counts.preschool, 217, 'preschool bank should include five curated expansions');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
 for (const category of ['خوراکی‌ها', 'ایمنی', 'احساسات', 'زندگی روزمره']) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
 }
 
 const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
-assert.equal(counts.grade5to7, 330, 'grade 5–7 bank should include two curated expansion batches');
+assert.equal(counts.grade5to7, 340, 'grade 5–7 bank should include five curated expansion batches');
 for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
-  assert.equal(grade57Categories[category], 33, 'grade 5–7 category must contain 33 questions after four batches: ' + category);
+  assert.equal(grade57Categories[category], 34, 'grade 5–7 category must contain 34 questions after five batches: ' + category);
 }
 
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
