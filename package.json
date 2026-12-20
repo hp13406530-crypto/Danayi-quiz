@@ -1,0 +1,8 @@
+{
+  "name": "danayi-quiz-pwa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/validate-question-bank.mjs"
+  }
+}

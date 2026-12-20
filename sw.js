@@ -1,9 +1,9 @@
-const CACHE='danayi-pwa-v24-grade-scoped-rooms-20261220';
+const CACHE='danayi-pwa-v26-modular-app-shell-20261220';
 // Keep installation focused on the one asset required for first-use offline practice.
 // The app shell, manifest, and icons are cached lazily by the fetch handler when requested.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  await cache.add('./question-bank-balanced-v1.js');
+  await Promise.all(['./index.html','./app.js','./question-bank-balanced-v1.js'].map(asset=>cache.add(asset).catch(error=>console.warn('Optional app cache failed:',asset,error))));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
