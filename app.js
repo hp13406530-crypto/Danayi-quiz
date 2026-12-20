@@ -112,7 +112,7 @@ async function joinRoom(){
       await channel.send({type:'broadcast',event:'state-request',payload:{id:playerId}});
     }catch(e){online=false;isHost=true;toast('اتصال آنلاین برقرار نشد؛ حالت تمرینی فعال شد.');}
   }else if(room!=='تمرینی'&&!client){toast('برای اتاق آنلاین ابتدا تنظیم سرور لازم است؛ فعلاً حالت تمرینی فعال شد.');}
-  if(!online){players[playerId]={id:playerId,name:playerName,score:0,ageGroup};scores[playerId]=0;$('connectionPill').textContent='حالت تمرینی';$('roomStatus').textContent='تمرینی / محلی';$('roomStatus').className='status off';}
+  if(!online){isHost=true;players[playerId]={id:playerId,name:playerName,score:0,ageGroup};scores[playerId]=0;$('connectionPill').textContent='حالت تمرینی';$('roomStatus').textContent='تمرینی / محلی';$('roomStatus').className='status off';}
   renderPlayers();show('lobbyScreen');
 }
 function refreshRoomPresence(){
@@ -257,7 +257,7 @@ function showQuestion(q,end,participantIds){
   $('answerButtons').innerHTML='';
   q[3].forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=preschool?a:['الف','ب','ج','د'][i]+' ـ '+a;if(preschool)b.style.cssText='font-size:clamp(26px,7vw,42px);text-align:center;min-height:84px';b.onclick=()=>chooseAnswer(i,b);$('answerButtons').append(b);});
   if(timerHandle)clearInterval(timerHandle);
-  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost)advanceQuestion();}},200);
+  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost){questionAnswers.add(playerId);checkAllPlayersAnswered();}}},200);
 }
 function disableAnswers(){[...$('answerButtons').children].forEach(b=>b.disabled=true);}
 function chooseAnswer(i,button){
