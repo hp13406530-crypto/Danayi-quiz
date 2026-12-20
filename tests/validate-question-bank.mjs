@@ -36,8 +36,8 @@ const countByCategory = list => list.reduce((out, q) => {
 
 const grade3Categories = countByCategory(QUESTIONS);
 assert.equal(counts.grade3to5, 417, 'grade 3–5 bank should include four curated expansion batches');
-assert.equal(grade3Categories['مطالعات اجتماعی'], 93, 'grade 3–5 social studies expansion count');
-assert.equal(grade3Categories['هوش و منطق'], 99, 'expanded logic bank count');
+assert.equal(grade3Categories['مطالعات اجتماعی'], 96, 'grade 3–5 social studies expansion count');
+assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank count');
 
 assert.equal(counts.preschool, 201, 'preschool bank should include four curated expansions');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
