@@ -64,6 +64,15 @@ assert.match(app, /warmQuestionBank\(\)/, 'question bank must be warmed before s
 assert.match(app, /previousIndex>=0&&newCorrectIndex===previousIndex/, 'repeated question answer position must rotate');
 assert.doesNotMatch(html, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
 assert.match(sw, /danayi-pwa-v26-modular-app-shell-20261220/, 'service worker cache version must be refreshed');
+assert.match(app, /under7:\[\['شکل‌ها'/, 'preschool age group must expose its dedicated category set');
+assert.match(app, /grade3_5:\[\['هوش و منطق'/, 'grades 3–5 must expose their category set');
+assert.match(app, /grade5_7:\[\['هوش و منطق'/, 'grades 5–7 must expose their category set');
+assert.match(app, /ageGroup==='under7'\?bankModule\.PRESCHOOL_QUESTIONS:ageGroup==='grade5_7'\?bankModule\.GRADE_5_7_QUESTIONS:bankModule\.QUESTIONS/, 'selected age group must load its own bank');
+assert.match(app, /const historyKey='danayi_recent_'\+ageGroup/, 'question history must be separated by age group');
+assert.match(app, /if\(fresh\.length===0\)/, 'a new question cycle must start only after the current source is exhausted');
+assert.match(app, /matchQuestions=shuffle\(matchQuestions\)/, 'questions from different categories must be interleaved');
+assert.match(app, /startTransitionCountdown\(3,true\)/, 'next question must wait for the three-second transition');
+
 assert.match(html, /modulepreload[^>]+app\.js/, 'application module should be preloaded');
 
 console.log('Question bank and PWA checks passed:', JSON.stringify(counts));
