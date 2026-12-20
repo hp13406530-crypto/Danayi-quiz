@@ -1,0 +1,20 @@
+name: Quiz quality checks
+
+on:
+  push:
+    branches:
+      - quality-performance-fixes-2026-12-20
+  pull_request:
+    branches:
+      - optimize-startup-2026-12-18
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate question banks and PWA safeguards
+        run: node tests/validate-question-bank.mjs
