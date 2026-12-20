@@ -164,18 +164,18 @@
         <option value="فارسی">📚 فارسی</option>
         <option value="دینی">🕌 دینی</option>
         <option value="مطالعات اجتماعی">🌍 مطالعات اجتماعی</option>
-        <option value="شکل‌ها">🔷 شکل‌ها</option>
-        <option value="حروف فارسی">🔤 حروف فارسی</option>
-        <option value="عددها">🔢 عددها</option>
-        <option value="رنگ‌ها">🎨 رنگ‌ها</option>
-        <option value="حیوانات">🐾 حیوانات</option>
-        <option value="طبیعت">🌿 طبیعت</option>
-        <option value="وسایل">🧸 وسایل</option>
-        <option value="پیش‌دبستانی">🧒 پیش‌دبستانی</option>
-        <option value="الگوها">🔁 الگوها</option>
-        <option value="اندازه‌ها">📏 اندازه‌ها</option>
-        <option value="جهت‌ها">🧭 جهت‌ها</option>
-        <option value="بهداشت">🧼 بهداشت</option>
+        <option value="شکل‌ها" data-preschool="true">🔷 شکل‌ها</option>
+        <option value="حروف فارسی" data-preschool="true">🔤 حروف فارسی</option>
+        <option value="عددها" data-preschool="true">🔢 عددها</option>
+        <option value="رنگ‌ها" data-preschool="true">🎨 رنگ‌ها</option>
+        <option value="حیوانات" data-preschool="true">🐾 حیوانات</option>
+        <option value="طبیعت" data-preschool="true">🌿 طبیعت</option>
+        <option value="وسایل" data-preschool="true">🧸 وسایل</option>
+        <option value="پیش‌دبستانی" data-preschool="true">🧒 پیش‌دبستانی</option>
+        <option value="الگوها" data-preschool="true">🔁 الگوها</option>
+        <option value="اندازه‌ها" data-preschool="true">📏 اندازه‌ها</option>
+        <option value="جهت‌ها" data-preschool="true">🧭 جهت‌ها</option>
+        <option value="بهداشت" data-preschool="true">🧼 بهداشت</option>
       </select>
       <p class="hint">منبع سؤال‌ها را میزبان اتاق تعیین می‌کند؛ سایر بازیکنان همان منبع را دریافت می‌کنند.</p>
       <label for="totalQuestionCount">تعداد سؤال‌های مسابقه</label>
@@ -271,7 +271,17 @@ if(appIsStandalone()||(previouslyActive&&previouslyActive!=='homeScreen')){
   $('playNoInstall').textContent='▶ ورود به بازی';
   show('joinScreen');
 }
-$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه و روشن‌اند؛ تصویر، متن پرسش و گزینه‌ها با هم نمایش داده می‌شوند.':'پرسش‌های مناسب ۹ سال به بالا از هوش و معما، ریاضی، علوم، فارسی و دینی.';});
+function updateCategoryOptions(){
+  const under7=$('ageGroup').value==='under7';
+  [...$('questionCategory').options].forEach(option=>{
+    if(option.dataset.preschool==='true'){
+      option.hidden=!under7;
+      if(!under7&&option.selected)$('questionCategory').value='all';
+    }
+  });
+}
+updateCategoryOptions();
+$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه و روشن‌اند؛ تصویر، متن پرسش و گزینه‌ها با هم نمایش داده می‌شوند.':'پرسش‌های مناسب ۹ سال به بالا از هوش و معما، ریاضی، علوم، فارسی و دینی.';});
 $('playNoInstall').onclick=()=>show('joinScreen');
 $('backHome').onclick=()=>show('homeScreen');
 $('joinBtn').onclick=joinRoom;
@@ -445,6 +455,7 @@ async function startMatch(){
     return next;
   });
   totalQuestions=matchQuestions.length;
+  if(matchQuestions.length<Number($('totalQuestionCount').value||20))toast('این منبع سؤال‌های کمتری دارد؛ مسابقه با '+matchQuestions.length+' سؤال آغاز می‌شود.');
   const nextAnswerPositions={};
   matchQuestions.forEach(q=>{nextAnswerPositions[keyOf(q)]=Number(q[4]);});
   try{
