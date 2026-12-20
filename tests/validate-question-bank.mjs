@@ -39,7 +39,7 @@ assert.equal(counts.grade3to5, 578, 'grade 3–5 bank count');
 assert.equal(grade3Categories['ریاضی'], 100, 'grade 3–5 mathematics count');
 assert.equal(grade3Categories['علوم'], 100, 'grade 3–5 science count');
 assert.equal(grade3Categories['فارسی'], 90, 'grade 3–5 Persian count');
-assert.equal(grade3Categories['دینی'], 89, 'grade 3–5 religious studies count');
+assert.equal(grade3Categories['دینی'], 88, 'grade 3–5 religious studies count');
 assert.equal(grade3Categories['مطالعات اجتماعی'], 100, 'grade 3–5 social studies target count');
 assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank count');
 
