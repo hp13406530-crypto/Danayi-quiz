@@ -63,7 +63,7 @@ assert.match(app, /function shuffle\(a\).*for\(let i=out\.length-1;i>0;i--\)/s, 
 assert.match(app, /warmQuestionBank\(\)/, 'question bank must be warmed before start');
 assert.match(app, /previousIndex>=0&&newCorrectIndex===previousIndex/, 'repeated question answer position must rotate');
 assert.doesNotMatch(html, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
-assert.match(sw, /danayi-pwa-v27-practice-timer-refresh-20261220/, 'service worker cache version must be refreshed');
+assert.match(sw, /danayi-pwa-v28-practice-transition-20261220/, 'service worker cache version must be refreshed');
 assert.match(app, /under7:\[\['شکل‌ها'/, 'preschool age group must expose its dedicated category set');
 assert.match(app, /grade3_5:\[\['هوش و منطق'/, 'grades 3–5 must expose their category set');
 assert.match(app, /grade5_7:\[\['هوش و منطق'/, 'grades 5–7 must expose their category set');
@@ -74,6 +74,9 @@ assert.match(app, /matchQuestions=shuffle\(matchQuestions\)/, 'questions from di
 assert.match(app, /startTransitionCountdown\(3,true\)/, 'next question must wait for the three-second transition');
 assert.match(app, /if\(!online\)\{isHost=true;players\[playerId\]/, 'offline practice mode must assign the local player as host');
 assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}/, 'practice timer expiry must enter the shared three-second transition');
+assert.match(app, /if\(!online\)\{\s*\/\/ Practice mode has exactly one required responder: the local player\.\s*requiredAnswerIds=\[playerId\];/, 'practice mode must only wait for the local player');
+assert.match(app, /const required=online\?\(requiredAnswerIds\.length\?requiredAnswerIds:\[playerId\]\):\[playerId\]/, 'practice completion must not wait for remote players');
+assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}\s*else if\(online\)channel\.send/, 'expired answer path must use the shared transition');
 
 assert.match(html, /modulepreload[^>]+app\.js/, 'application module should be preloaded');
 

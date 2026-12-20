@@ -1,4 +1,4 @@
-const CACHE='danayi-pwa-v27-practice-timer-refresh-20261220';
+const CACHE='danayi-pwa-v28-practice-transition-20261220';
 // Keep installation focused on the one asset required for first-use offline practice.
 // The app shell, manifest, and icons are cached lazily by the fetch handler when requested.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
