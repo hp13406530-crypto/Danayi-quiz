@@ -35,25 +35,25 @@ const countByCategory = list => list.reduce((out, q) => {
 }, {});
 
 const grade3Categories = countByCategory(QUESTIONS);
-assert.equal(counts.grade3to5, 570, 'grade 3–5 bank count');
-assert.equal(grade3Categories['ریاضی'], 99, 'grade 3–5 mathematics count');
+assert.equal(counts.grade3to5, 578, 'grade 3–5 bank count');
+assert.equal(grade3Categories['ریاضی'], 100, 'grade 3–5 mathematics count');
 assert.equal(grade3Categories['علوم'], 100, 'grade 3–5 science count');
-assert.equal(grade3Categories['فارسی'], 86, 'grade 3–5 Persian count');
-assert.equal(grade3Categories['دینی'], 85, 'grade 3–5 religious studies count');
+assert.equal(grade3Categories['فارسی'], 90, 'grade 3–5 Persian count');
+assert.equal(grade3Categories['دینی'], 89, 'grade 3–5 religious studies count');
 assert.equal(grade3Categories['مطالعات اجتماعی'], 100, 'grade 3–5 social studies target count');
 assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank count');
 
-assert.equal(counts.preschool, 424, 'preschool bank count');
+assert.equal(counts.preschool, 432, 'preschool bank count');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
-for (const [category, expected] of Object.entries({"شکل‌ها":28,"حروف فارسی":31,"عددها":35,"رنگ‌ها":26,"حیوانات":30,"طبیعت":28,"وسایل":25,"پیش‌دبستانی":26,"الگوها":26,"اندازه‌ها":24,"جهت‌ها":24,"بهداشت":24,"خوراکی‌ها":24,"ایمنی":25,"احساسات":25,"زندگی روزمره":23})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
+for (const [category, expected] of Object.entries({"شکل‌ها":28,"حروف فارسی":31,"عددها":35,"رنگ‌ها":26,"حیوانات":30,"طبیعت":28,"وسایل":26,"پیش‌دبستانی":26,"الگوها":26,"اندازه‌ها":25,"جهت‌ها":25,"بهداشت":25,"خوراکی‌ها":25,"ایمنی":26,"احساسات":26,"زندگی روزمره":24})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
 for (const category of ["شکل‌ها","حروف فارسی","عددها","رنگ‌ها","حیوانات","طبیعت","وسایل","پیش‌دبستانی","الگوها","اندازه‌ها","جهت‌ها","بهداشت","خوراکی‌ها","ایمنی","احساسات","زندگی روزمره"]) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
 }
 
 const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
-assert.equal(counts.grade5to7, 502, 'grade 5–7 bank count');
+assert.equal(counts.grade5to7, 512, 'grade 5–7 bank count');
 for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
-  assert.equal(grade57Categories[category], {"ریاضی":55,"علوم":54,"فارسی":51,"مطالعات اجتماعی":52,"دینی":49,"انگلیسی":49,"عربی":47,"کار و فناوری":47,"تفکر و پژوهش":49,"هوش و منطق":49}[category], 'grade 5–7 category count: ' + category);
+  assert.equal(grade57Categories[category], {"ریاضی":56,"علوم":55,"فارسی":52,"مطالعات اجتماعی":53,"دینی":50,"انگلیسی":50,"عربی":48,"کار و فناوری":48,"تفکر و پژوهش":50,"هوش و منطق":50}[category], 'grade 5–7 category count: ' + category);
 }
 
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
