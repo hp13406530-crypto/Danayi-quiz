@@ -50,12 +50,14 @@ for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات 
   assert.equal(grade57Categories[category], 20, 'grade 5–7 category must contain 20 questions: ' + category);
 }
 
-const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 assert.match(app, /function shuffle\(a\).*for\(let i=out\.length-1;i>0;i--\)/s, 'Fisher–Yates shuffle must be used');
 assert.match(app, /warmQuestionBank\(\)/, 'question bank must be warmed before start');
 assert.match(app, /previousIndex>=0&&newCorrectIndex===previousIndex/, 'repeated question answer position must rotate');
-assert.doesNotMatch(app, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
-assert.match(sw, /danayi-pwa-v25-question-prewarm-20261220/, 'service worker cache version must be refreshed');
+assert.doesNotMatch(html, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
+assert.match(sw, /danayi-pwa-v26-modular-app-shell-20261220/, 'service worker cache version must be refreshed');
+assert.match(html, /modulepreload[^>]+app\\.js/, 'application module should be preloaded');
 
 console.log('Question bank and PWA checks passed:', JSON.stringify(counts));
