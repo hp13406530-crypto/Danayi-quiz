@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { QUESTIONS, PRESCHOOL_QUESTIONS, GRADE_5_7_QUESTIONS } from '../question-bank-balanced-v1.js';
 
-const normalize = value => String(value ?? '').normalize('NFKC').replace(/\\s+/g, ' ').trim().toLowerCase();
+const normalize = value => String(value ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
 
 function validateBank(name, questions) {
   assert.ok(Array.isArray(questions) && questions.length > 0, name + ': bank must not be empty');
@@ -58,6 +58,6 @@ assert.match(app, /warmQuestionBank\(\)/, 'question bank must be warmed before s
 assert.match(app, /previousIndex>=0&&newCorrectIndex===previousIndex/, 'repeated question answer position must rotate');
 assert.doesNotMatch(html, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
 assert.match(sw, /danayi-pwa-v26-modular-app-shell-20261220/, 'service worker cache version must be refreshed');
-assert.match(html, /modulepreload[^>]+app\\.js/, 'application module should be preloaded');
+assert.match(html, /modulepreload[^>]+app\.js/, 'application module should be preloaded');
 
 console.log('Question bank and PWA checks passed:', JSON.stringify(counts));
