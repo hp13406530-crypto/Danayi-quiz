@@ -72,6 +72,8 @@ assert.match(app, /const historyKey='danayi_recent_'\+ageGroup/, 'question histo
 assert.match(app, /if\(fresh\.length===0\)/, 'a new question cycle must start only after the current source is exhausted');
 assert.match(app, /matchQuestions=shuffle\(matchQuestions\)/, 'questions from different categories must be interleaved');
 assert.match(app, /startTransitionCountdown\(3,true\)/, 'next question must wait for the three-second transition');
+assert.match(app, /if\(!online\)\{isHost=true;players\[playerId\]/, 'offline practice mode must assign the local player as host');
+assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}/, 'practice timer expiry must enter the shared three-second transition');
 
 assert.match(html, /modulepreload[^>]+app\.js/, 'application module should be preloaded');
 
