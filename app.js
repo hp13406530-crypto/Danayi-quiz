@@ -241,9 +241,15 @@ async function startMatch(){
 }
 function showQuestion(q,end,participantIds){
   if(!q)return;currentQ=q;answered=false;questionAdvanceTriggered=false;questionAnswers=new Set();
-  if(Array.isArray(participantIds)&&participantIds.length)requiredAnswerIds=[...new Set(participantIds)];
-  else if(isHost)requiredAnswerIds=Object.keys(players);
-  if(!requiredAnswerIds.includes(playerId))requiredAnswerIds.push(playerId);
+  if(!online){
+    // Practice mode has exactly one required responder: the local player.
+    requiredAnswerIds=[playerId];
+  }else if(Array.isArray(participantIds)){
+    requiredAnswerIds=[...new Set(participantIds.filter(Boolean))];
+    if(!requiredAnswerIds.includes(playerId))requiredAnswerIds.push(playerId);
+  }else if(isHost){
+    requiredAnswerIds=[...new Set([...Object.keys(players),playerId])];
+  }
   endAt=end||Date.now()+getQuestionTiming(q).seconds*1000;
   $('questionCounter').textContent=`سؤال ${qIndex+1} از ${matchQuestions.length||totalQuestions}`;
   $('categoryLabel').textContent=q[1]+' '+q[0];$('questionText').textContent=q[2];
@@ -262,7 +268,13 @@ function showQuestion(q,end,participantIds){
 function disableAnswers(){[...$('answerButtons').children].forEach(b=>b.disabled=true);}
 function chooseAnswer(i,button){
   if(answered)return;
-  if(Date.now()>=endAt){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';if(isHost)advanceQuestion();return;}
+  if(Date.now()>=endAt){
+    answered=true;disableAnswers();
+    $('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';
+    if(isHost){questionAnswers.add(playerId);checkAllPlayersAnswered();}
+    else if(online)channel.send({type:'broadcast',event:'answered',payload:{id:playerId,index:qIndex}});
+    return;
+  }
   answered=true;disableAnswers();
   const correct=i===currentQ[4];
   if(correct){scores[playerId]=(scores[playerId]||0)+10;$('feedback').textContent='آفرین! پاسخ درست بود ⭐';button.classList.add('correct');}
@@ -286,7 +298,8 @@ function startTransitionCountdown(seconds=3,advanceAfter=false){
 }
 function checkAllPlayersAnswered(){
   if(!isHost||!matchStarted||questionAdvanceTriggered)return;
-  const required=requiredAnswerIds.length?requiredAnswerIds:[playerId];
+  // In local practice, never wait for remote participant IDs.
+  const required=online?(requiredAnswerIds.length?requiredAnswerIds:[playerId]):[playerId];
   if(required.every(id=>questionAnswers.has(id))){
     questionAdvanceTriggered=true;
     if(online)channel.send({type:'broadcast',event:'transition',payload:{host:playerId,seconds:3,index:qIndex}});
