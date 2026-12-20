@@ -45,7 +45,7 @@ assert.equal(grade3Categories['هوش و منطق'], 100, 'expanded logic bank c
 
 assert.equal(counts.preschool, 544, 'preschool bank count');
 const preschoolCategories = countByCategory(PRESCHOOL_QUESTIONS);
-for (const [category, expected] of Object.entries({"شکل‌ها":36,"حروف فارسی":39,"عددها":43,"رنگ‌ها":34,"حیوانات":38,"طبیعت":36,"وسایل":34,"پیش‌دبستانی":34,"الگوها":33,"اندازه‌ها":33,"جهت‌ها":33,"بهداشت":33,"خوراکی‌ها":33,"ایمنی":34,"احساسات":34,"زندگی روزمره":32})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
+for (const [category, expected] of Object.entries({"شکل‌ها":35,"حروف فارسی":38,"عددها":42,"رنگ‌ها":33,"حیوانات":37,"طبیعت":35,"وسایل":33,"پیش‌دبستانی":33,"الگوها":33,"اندازه‌ها":32,"جهت‌ها":32,"بهداشت":32,"خوراکی‌ها":32,"ایمنی":33,"احساسات":33,"زندگی روزمره":31})) assert.equal(preschoolCategories[category], expected, 'preschool category count: ' + category);
 for (const category of ["شکل‌ها","حروف فارسی","عددها","رنگ‌ها","حیوانات","طبیعت","وسایل","پیش‌دبستانی","الگوها","اندازه‌ها","جهت‌ها","بهداشت","خوراکی‌ها","ایمنی","احساسات","زندگی روزمره"]) {
   assert.ok(preschoolCategories[category] > 0, 'missing preschool category: ' + category);
 }
@@ -53,7 +53,7 @@ for (const category of ["شکل‌ها","حروف فارسی","عددها","رن
 const grade57Categories = countByCategory(GRADE_5_7_QUESTIONS);
 assert.equal(counts.grade5to7, 582, 'grade 5–7 bank count');
 for (const category of ['ریاضی', 'علوم', 'فارسی', 'مطالعات اجتماعی', 'دینی', 'انگلیسی', 'عربی', 'کار و فناوری', 'تفکر و پژوهش', 'هوش و منطق']) {
-  assert.equal(grade57Categories[category], {"ریاضی":64,"علوم":63,"فارسی":60,"مطالعات اجتماعی":61,"دینی":58,"انگلیسی":58,"عربی":56,"کار و فناوری":56,"تفکر و پژوهش":58,"هوش و منطق":58}[category], 'grade 5–7 category count: ' + category);
+  assert.equal(grade57Categories[category], {"ریاضی":63,"علوم":62,"فارسی":59,"مطالعات اجتماعی":60,"دینی":57,"انگلیسی":57,"عربی":55,"کار و فناوری":55,"تفکر و پژوهش":57,"هوش و منطق":57}[category], 'grade 5–7 category count: ' + category);
 }
 
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
