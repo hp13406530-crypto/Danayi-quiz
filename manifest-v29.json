@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "با دانایی؛ دانا شو",
+  "short_name": "با دانایی",
+  "lang": "fa",
+  "dir": "rtl",
+  "description": "بازی گروهی و تصویری برای یادگیری و سرگرمی کودکان",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f6ff",
+  "theme_color": "#536dfe",
+  "icons": [
+    {
+      "src": "./mascot.webp",
+      "sizes": "256x256",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
