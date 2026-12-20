@@ -144,17 +144,41 @@
   <section id="joinScreen" class="hidden">
     <div class="panel">
       <h2>👋 به جمع بازیکنان خوش آمدی!</h2>
-      <label for="ageGroup">رده سنی بازیکن را انتخاب کن</label>
+      <label for="ageGroup">دوره تحصیلی بازیکن را انتخاب کن</label>
       <select id="ageGroup" style="width:100%;padding:15px 16px;border:2px solid #e4e8f4;border-radius:15px;background:#fff;color:var(--ink);font:inherit;margin:8px 0 14px">
-        <option value="under7">🧸 رده سنی زیر ۷ سال</option>
-        <option value="over8" selected>🚀 رده سنی بالای ۸ سال</option>
+        <option value="under7">🧸 پیش‌دبستانی و زیر ۷ سال</option>
+        <option value="grade3_5" selected>📘 پایه سوم تا پنجم ابتدایی</option>
+        <option value="grade5_7">🎓 پایه پنجم تا هفتم</option>
       </select>
-      <p class="hint" id="ageHint">برای گروه زیر ۷ سال، پرسش‌ها کوتاه، تصویری و با جمله‌های ساده هستند.</p>
+      <p class="hint" id="ageHint">سؤال‌ها بر اساس کتاب‌های درسی دوره انتخابی تنظیم می‌شوند.</p>
       <label for="playerName">نامی که دوستانت می‌بینند</label>
       <input id="playerName" maxlength="18" placeholder="مثلاً آرش" autocomplete="nickname">
       <div style="height:12px"></div>
       <label for="roomCode">کد اتاق (برای بازی گروهی)</label>
       <input id="roomCode" maxlength="8" placeholder="مثلاً 123456" inputmode="numeric">
+      <label for="questionCategory">منبع سؤال‌های مسابقه</label>
+      <select id="questionCategory">
+        <option value="all" selected>🌈 همه منابع</option>
+        <option value="هوش و منطق">🧩 هوش و معما</option>
+        <option value="ریاضی">➗ ریاضی</option>
+        <option value="علوم">🔬 علوم</option>
+        <option value="فارسی">📚 فارسی</option>
+        <option value="دینی">🕌 دینی</option>
+        <option value="مطالعات اجتماعی">🌍 مطالعات اجتماعی</option>
+        <option value="شکل‌ها" data-preschool="true">🔷 شکل‌ها</option>
+        <option value="حروف فارسی" data-preschool="true">🔤 حروف فارسی</option>
+        <option value="عددها" data-preschool="true">🔢 عددها</option>
+        <option value="رنگ‌ها" data-preschool="true">🎨 رنگ‌ها</option>
+        <option value="حیوانات" data-preschool="true">🐾 حیوانات</option>
+        <option value="طبیعت" data-preschool="true">🌿 طبیعت</option>
+        <option value="وسایل" data-preschool="true">🧸 وسایل</option>
+        <option value="پیش‌دبستانی" data-preschool="true">🧒 پیش‌دبستانی</option>
+        <option value="الگوها" data-preschool="true">🔁 الگوها</option>
+        <option value="اندازه‌ها" data-preschool="true">📏 اندازه‌ها</option>
+        <option value="جهت‌ها" data-preschool="true">🧭 جهت‌ها</option>
+        <option value="بهداشت" data-preschool="true">🧼 بهداشت</option>
+      </select>
+      <p class="hint">منبع سؤال‌ها را میزبان اتاق تعیین می‌کند؛ سایر بازیکنان همان منبع را دریافت می‌کنند.</p>
       <label for="totalQuestionCount">تعداد سؤال‌های مسابقه</label>
       <select id="totalQuestionCount">
         <option value="10">۱۰ سؤال</option><option value="15">۱۵ سؤال</option><option value="20" selected>۲۰ سؤال</option><option value="25">۲۵ سؤال</option><option value="30">۳۰ سؤال</option><option value="35">۳۵ سؤال</option><option value="40">۴۰ سؤال</option><option value="45">۴۵ سؤال</option><option value="50">۵۰ سؤال</option>
@@ -170,6 +194,7 @@
     <div class="panel">
       <div class="question-head"><h2>🏡 اتاق بازیکنان</h2><span class="status off" id="roomStatus">تمرینی / محلی</span></div>
       <p>کد اتاق: <strong id="roomCodeLabel">—</strong> <button class="soft" id="copyRoom" style="padding:7px 11px">کپی کد</button></p>
+      <p>منبع سؤال‌ها: <strong id="roomCategoryLabel">همه منابع</strong></p>
       <p>بازیکنان حاضر:</p><div class="players" id="playerList"></div>
       <div class="row"><button class="primary" id="startBtn">🚀 شروع مسابقه</button><button class="soft" id="leaveBtn">خروج از اتاق</button></div>
       <p class="hint">تعداد سؤال‌های مسابقه طبق انتخاب سازنده اتاق تعیین می‌شود. هر پاسخ درست ۱۰ امتیاز دارد.</p>
@@ -222,7 +247,7 @@ const screens = ['homeScreen','joinScreen','lobbyScreen','gameScreen','resultScr
 function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));try{if(id==='homeScreen')sessionStorage.removeItem('danayi_last_screen');else sessionStorage.setItem('danayi_last_screen',id);}catch(e){}}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
 let client=null, channel=null, online=false, playerId=crypto.randomUUID(), playerName='', room='', isHost=false;
-let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='over8', totalQuestions=20;
+let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='grade3_5', totalQuestions=20, questionCategory='all';
 let requiredAnswerIds=[], questionAnswers=new Set(), questionAdvanceTriggered=false;
 let presenceReady=false;
 let deferredPrompt=null;
@@ -247,7 +272,27 @@ if(appIsStandalone()||(previouslyActive&&previouslyActive!=='homeScreen')){
   $('playNoInstall').textContent='▶ ورود به بازی';
   show('joinScreen');
 }
-$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;applyAgeTheme(group);$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه و روشن‌اند؛ تصویر، متن پرسش و گزینه‌ها با هم نمایش داده می‌شوند.':'پرسش‌های مناسب ۹ سال به بالا از هوش و معما، ریاضی، علوم، فارسی و دینی.';});
+const CATEGORY_SETS={
+  under7:[['شکل‌ها','🔷 شکل‌ها'],['حروف فارسی','🔤 حروف فارسی'],['عددها','🔢 عددها'],['رنگ‌ها','🎨 رنگ‌ها'],['حیوانات','🐾 حیوانات'],['طبیعت','🌿 طبیعت'],['وسایل','🧸 وسایل'],['پیش‌دبستانی','🧒 پیش‌دبستانی'],['الگوها','🔁 الگوها'],['اندازه‌ها','📏 اندازه‌ها'],['جهت‌ها','🧭 جهت‌ها'],['بهداشت','🧼 بهداشت']],
+  grade3_5:[['هوش و منطق','🧩 هوش و معما'],['ریاضی','➗ ریاضی'],['علوم','🔬 علوم'],['فارسی','📚 فارسی'],['دینی','🕌 دینی'],['مطالعات اجتماعی','🌍 مطالعات اجتماعی']],
+  grade5_7:[['هوش و منطق','🧩 هوش و منطق'],['ریاضی','➗ ریاضی'],['علوم','🔬 علوم'],['فارسی','📚 فارسی'],['مطالعات اجتماعی','🌍 مطالعات اجتماعی'],['دینی','🕌 دینی'],['انگلیسی','🇬🇧 انگلیسی'],['عربی','📝 عربی'],['کار و فناوری','🛠️ کار و فناوری'],['تفکر و پژوهش','🔎 تفکر و پژوهش']]
+};
+function updateCategoryOptions(){
+  const group=$('ageGroup').value;
+  const select=$('questionCategory');
+  const current=select.value;
+  const items=CATEGORY_SETS[group]||CATEGORY_SETS.grade3_5;
+  select.innerHTML='<option value="all">🌈 همه منابع</option>'+items.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
+  select.value=items.some(item=>item[0]===current)?current:'all';
+}
+updateCategoryOptions();
+$('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);questionCategory=$('questionCategory').value||'all';$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه، تصویری و مناسب آمادگی دبستان هستند.':group==='grade5_7'?'پرسش‌ها بر اساس موضوعات کتاب‌های پایه پنجم، ششم و هفتم تنظیم می‌شوند.':'پرسش‌ها بر اساس کتاب‌های پایه سوم تا پنجم ابتدایی تنظیم می‌شوند.';syncHostRoomSettings();});
+$('questionCategory').addEventListener('change',()=>{questionCategory=$('questionCategory').value||'all';$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);syncHostRoomSettings();});
+function syncHostRoomSettings(){
+  if(!online||!isHost||!channel)return;
+  channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
+  channel.send({type:'broadcast',event:'room-settings',payload:{host:playerId,ageGroup,questionCategory,totalQuestions}});
+}
 $('playNoInstall').onclick=()=>show('joinScreen');
 $('backHome').onclick=()=>show('homeScreen');
 $('joinBtn').onclick=joinRoom;
@@ -273,22 +318,26 @@ async function joinRoom(){
   playerName=$('playerName').value.trim().slice(0,18);
   if(!playerName){toast('لطفاً نام بازیکن را وارد کن.');return;}
   room=$('roomCode').value.trim().replace(/\s/g,'').slice(0,8)||'تمرینی';
+  questionCategory=$('questionCategory').value||'all';
   players={};scores={};online=false;isHost=false;presenceReady=false;
-  $('roomCodeLabel').textContent=room;
+  $('roomCodeLabel').textContent=room+' • '+(ageGroup==='under7'?'پیش‌دبستانی':ageGroup==='grade5_7'?'پایه پنجم تا هفتم':'پایه سوم تا پنجم');
+  $('roomCategoryLabel').textContent=categoryDisplay(questionCategory);
   client=room!=='تمرینی'?await connectClient():null;
   if(client && room!=='تمرینی'){
     try{
-      channel=client.channel('quiz-room-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
+      const roomScope=ageGroup==='under7'?'preschool':ageGroup==='grade5_7'?'grade5_7':'grade3_5';
+      channel=client.channel('quiz-room-'+roomScope+'-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
       channel.on('presence',{event:'sync'},()=>{refreshRoomPresence();});
-      channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
+      channel.on('broadcast',{event:'room-settings'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);questionCategory=payload.questionCategory||'all';$('questionCategory').value=questionCategory;totalQuestions=Number(payload.totalQuestions)||totalQuestions;$('totalQuestionCount').value=String(totalQuestions);$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);}});
+      channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
       channel.on('broadcast',{event:'answered'},({payload})=>{if(isHost&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
       channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
-      channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
-      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt, payload.participantIds||[]);show('gameScreen');}});
-      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,joinedAt:Date.now()});
+      channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,questionCategory,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
+      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt, payload.participantIds||[]);show('gameScreen');}});
+      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
         await new Promise(resolve=>{let attempts=0;const check=()=>{refreshRoomPresence();if(presenceReady||attempts++>=25){resolve();return;}setTimeout(check,100);};check();});
         if(!presenceReady)throw new Error('room presence sync timeout');
         resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
@@ -307,10 +356,21 @@ function refreshRoomPresence(){
   if(!members.length)return;
   members.sort((a,b)=>(Number(a.joinedAt)||0)-(Number(b.joinedAt)||0)||String(a.id).localeCompare(String(b.id)));
   players={};
-  members.forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'over8'};});
+  members.forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'grade3_5'};});
   isHost=members[0].id===playerId;
+  const hostMember=members[0];
+  if(hostMember.ageGroup&&hostMember.ageGroup!==ageGroup){ageGroup=hostMember.ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);}
+  $('ageGroup').disabled=!isHost;
+  if(hostMember.questionCategory){questionCategory=hostMember.questionCategory;$('questionCategory').value=questionCategory;}
+  if(Number(hostMember.totalQuestions)>0){totalQuestions=Number(hostMember.totalQuestions);$('totalQuestionCount').value=String(totalQuestions);}
+  $('questionCategory').disabled=!isHost;
+  $('roomCategoryLabel').textContent=categoryDisplay(questionCategory);
   presenceReady=true;
   renderPlayers();
+}
+function categoryDisplay(value){
+  const labels={'all':'همه منابع','هوش و منطق':'هوش و منطق','ریاضی':'ریاضی','علوم':'علوم','فارسی':'فارسی','دینی':'دینی','مطالعات اجتماعی':'مطالعات اجتماعی','انگلیسی':'انگلیسی','عربی':'عربی','کار و فناوری':'کار و فناوری','تفکر و پژوهش':'تفکر و پژوهش'};
+  return labels[value]||value||'همه منابع';
 }
 function renderPlayers(){
   const list=$('playerList');list.innerHTML='';
@@ -339,11 +399,13 @@ function getQuestionTiming(q){
 async function startMatch(){
   let bankModule;try{bankModule=await loadQuestionBank();}catch(e){toast('بارگذاری سؤال‌ها انجام نشد؛ اتصال اینترنت را بررسی کن.');return;}
   if(online&&!presenceReady){toast('در حال هماهنگ‌سازی بازیکنان؛ چند لحظه صبر کن.');return;}if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
-  const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:bankModule.QUESTIONS;
+  const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:ageGroup==='grade5_7'?bankModule.GRADE_5_7_QUESTIONS:bankModule.QUESTIONS;
   const historyKey='danayi_recent_'+ageGroup;
   const keyOf=q=>String(q[2]||'').replace(/\s+/g,' ').trim();
+  const sourceBank=questionCategory==='all'?bank:bank.filter(q=>(q[0]||'')===questionCategory);
+  if(!sourceBank.length){toast('برای این رده سنی در منبع انتخاب‌شده سؤالی وجود ندارد. منبع دیگری انتخاب کن.');return;}
   // Deduplicate by question text, not category, so a prompt cannot recur under another label.
-  const uniqueBank=[...new Map(bank.map(q=>[keyOf(q),q])).values()];
+  const uniqueBank=[...new Map(sourceBank.map(q=>[keyOf(q),q])).values()];
   let played=[];try{played=JSON.parse(localStorage.getItem(historyKey)||'[]');if(!Array.isArray(played))played=[];}catch(e){played=[];}
   // Migrate the previous format: category|question text.
   played=[...new Set(played.map(k=>String(k).includes('|')?String(k).slice(String(k).indexOf('|')+1):String(k)).map(k=>k.replace(/\s+/g,' ').trim()))];
@@ -355,34 +417,34 @@ async function startMatch(){
   try{previousAnswerPositions=JSON.parse(localStorage.getItem(answerPositionKey)||'{}');if(!previousAnswerPositions||typeof previousAnswerPositions!=='object'||Array.isArray(previousAnswerPositions))previousAnswerPositions={};}catch(e){previousAnswerPositions={};}
   const lastRound=new Set(previousRound.length?previousRound:played.slice(-totalQuestions));
   let fresh=uniqueBank.filter(q=>!played.includes(keyOf(q)));
-  if(fresh.length<totalQuestions){
-    // Start a new cycle only when the unused pool cannot fill a complete round.
-    fresh=uniqueBank.filter(q=>!lastRound.has(keyOf(q)));
-    played=[];
-  }
-  if(fresh.length<totalQuestions)fresh=uniqueBank;
-  if(ageGroup==='under7'){
+  // Never repeat early just to reach the requested round length. Start a new
+  // cycle only after every unique question in this selected source was used.
+  if(fresh.length===0){played=[];fresh=[...uniqueBank];}
+  if(questionCategory!=='all'||ageGroup==='under7'){
     matchQuestions=shuffle(fresh).slice(0,totalQuestions);
   }else{
-    // Fixed category quotas: five school subjects receive the same share;
-    // all remaining questions are drawn from logic and puzzles.
-    const schoolCategories=['ریاضی','فارسی','علوم','دینی','مطالعات اجتماعی'];
-    const perSubject=Math.floor(totalQuestions*3/20);
-    const lastRoundKeys=lastRound;
     const selected=[];
-    const chooseCategory=(category,count)=>{
-      if(count<=0)return [];
-      const pool=uniqueBank.filter(q=>(q[0]||'')===category);
-      let available=pool.filter(q=>!played.includes(keyOf(q)));
-      if(available.length<count)available=pool.filter(q=>!lastRoundKeys.has(keyOf(q)));
-      // If a small category is exhausted, cycle that category only; duplicates
-      // are still prohibited inside the current match.
-      if(available.length<count)available=pool;
-      const chosen=shuffle(available).slice(0,count);
-      chosen.forEach(q=>selected.push(q));
+    const selectedKeys=new Set();
+    const addFromCategory=(category,count)=>{
+      if(count<=0)return;
+      const pool=shuffle(fresh.filter(q=>(q[0]||'')===category&&!selectedKeys.has(keyOf(q))));
+      pool.slice(0,count).forEach(q=>{selected.push(q);selectedKeys.add(keyOf(q));});
     };
-    schoolCategories.forEach(category=>chooseCategory(category,perSubject));
-    chooseCategory('هوش و منطق',totalQuestions-(perSubject*schoolCategories.length));
+    if(ageGroup==='grade5_7'){
+      const subjects=['ریاضی','فارسی','علوم','مطالعات اجتماعی','دینی','انگلیسی','عربی','کار و فناوری','تفکر و پژوهش'];
+      const quota=Math.floor(totalQuestions/10);
+      subjects.forEach(category=>addFromCategory(category,quota));
+      addFromCategory('هوش و منطق',totalQuestions-(quota*subjects.length));
+    }else{
+      const subjects=['ریاضی','فارسی','علوم','دینی','مطالعات اجتماعی'];
+      const quota=Math.floor(totalQuestions*3/20);
+      subjects.forEach(category=>addFromCategory(category,quota));
+      addFromCategory('هوش و منطق',totalQuestions-(quota*subjects.length));
+    }
+    // If a category has too few unused questions, fill only with other unused
+    // questions. The same question can never appear twice in one round.
+    const remaining=shuffle(fresh.filter(q=>!selectedKeys.has(keyOf(q))));
+    remaining.slice(0,Math.max(0,totalQuestions-selected.length)).forEach(q=>{selected.push(q);selectedKeys.add(keyOf(q));});
     matchQuestions=selected;
   }
   // Mix categories throughout the round instead of presenting subject blocks.
@@ -408,6 +470,7 @@ async function startMatch(){
     return next;
   });
   totalQuestions=matchQuestions.length;
+  if(matchQuestions.length<Number($('totalQuestionCount').value||20))toast('برای جلوگیری از تکرار، این منبع فعلاً '+matchQuestions.length+' سؤال تازه دارد؛ مسابقه با همین تعداد آغاز می‌شود.');
   const nextAnswerPositions={};
   matchQuestions.forEach(q=>{nextAnswerPositions[keyOf(q)]=Number(q[4]);});
   try{
@@ -417,7 +480,7 @@ async function startMatch(){
   }catch(e){}
   qIndex=0;scores={};Object.keys(players).forEach(id=>scores[id]=0);matchStarted=true;
   const firstDuration=getQuestionTiming(matchQuestions[0]).seconds;const firstEnd=Date.now()+firstDuration*1000;
-  if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questions:matchQuestions,totalQuestions:matchQuestions.length,index:0,question:matchQuestions[0],endAt:firstEnd,participantIds:Object.keys(players)}});}
+  if(online){channel.send({type:'broadcast',event:'game-start',payload:{host:playerId,ageGroup,questionCategory,questions:matchQuestions,totalQuestions:matchQuestions.length,index:0,question:matchQuestions[0],endAt:firstEnd,participantIds:Object.keys(players)}});}
   showQuestion(matchQuestions[0],firstEnd,Object.keys(players));show('gameScreen');if(online)renderScores();
 }
 function showQuestion(q,end,participantIds){
