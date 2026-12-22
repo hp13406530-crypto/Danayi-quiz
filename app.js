@@ -159,15 +159,15 @@ function renderDirectoryRooms(){
       guestName.style.cssText='flex:1;min-width:130px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit';
       const join=document.createElement('button');join.className='primary';join.textContent='قبول دعوت';
       join.disabled=!!approvedJoin;
-      join.onclick=()=>requestRoomEntry(info,guestName.value);
+      join.onclick=()=>requestRoomEntry(info,guestName);
       inviteRow.append(guestName,join);card.append(inviteRow);
     }
     root.append(card);
   });
 }
-async function requestRoomEntry(info, enteredName){
-  const name=String(enteredName||'').trim().slice(0,18);
-  if(!name){toast('ابتدا نام بازیکن را وارد کن.');$('playerName').focus();return;}
+async function requestRoomEntry(info, nameField){
+  const name=String(nameField?.value||'').trim().slice(0,18);
+  if(!name){toast('نام بازیکن را در همین قسمت وارد کن.');nameField?.focus();return;}
   if(!await ensureDirectory()){toast('اتصال به فهرست اتاق‌ها برقرار نشد؛ دوباره تلاش کن.');return;}
   const requestId=crypto.randomUUID();
   approvedJoin={requestId,roomToken:info.roomToken,room:info};
