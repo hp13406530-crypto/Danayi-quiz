@@ -273,9 +273,9 @@ function getQuestionTiming(q){
 }
 
 async function startMatch(){
-  if(online&&isHost&&advertisedRoom&&directoryChannel){advertisedRoom={...advertisedRoom,status:'playing'};await directoryChannel.track(advertisedRoom);renderDirectoryRooms();}
   let bankModule;try{bankModule=await loadQuestionBank();}catch(e){toast('بارگذاری سؤال‌ها انجام نشد؛ اتصال اینترنت را بررسی کن.');return;}
   if(online&&!presenceReady){toast('در حال هماهنگ‌سازی بازیکنان؛ چند لحظه صبر کن.');return;}if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
+  if(online&&isHost&&advertisedRoom&&directoryChannel){advertisedRoom={...advertisedRoom,status:'playing'};await directoryChannel.track(advertisedRoom);renderDirectoryRooms();}
   const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:ageGroup==='grade5_7'?bankModule.GRADE_5_7_QUESTIONS:bankModule.QUESTIONS;
   const historyKey='danayi_recent_'+ageGroup;
   const keyOf=q=>String(q[2]||'').replace(/\s+/g,' ').trim();
