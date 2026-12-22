@@ -103,7 +103,15 @@
 
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
     
-  </style>
+  
+    .room-directory-wrap{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+    .room-directory-wrap h3{font-size:18px;margin:0 0 12px;color:var(--ink)}
+    .room-card{display:flex;flex-direction:column;gap:9px;padding:14px;margin:10px 0;border:1.5px solid var(--line);border-radius:18px;background:var(--surface2)}
+    .room-card strong{font-size:16px;color:var(--ink)}.room-card p{margin:0;font-size:13px}
+    .request-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:9px;border-top:1px dashed var(--line)}
+    .request-row span{flex:1;font-weight:800;font-size:14px}.request-row button{min-height:40px;padding:8px 12px}
+    .room-card>button{margin-top:3px}
+</style>
 </head>
 <body class="age-school">
 <div class="wrap">
@@ -186,8 +194,8 @@
       </select>
       <p class="hint">تعداد انتخاب‌شده توسط سازنده اتاق برای همه شرکت‌کنندگان اعمال می‌شود. برای بازی تمرینی نیز همین انتخاب استفاده می‌شود.</p>
       <p class="hint">برای ساخت اتاق جدید، کد دلخواه وارد کن؛ دوستانت هم همان کد را وارد کنند. برای بازی تمرینی، کد را خالی بگذار.</p>
-      <div class="row"><button class="primary" id="joinBtn">ورود به بازی</button><button class="soft" id="backHome">بازگشت</button></div>
-      <p class="hint" id="setupHint">بازی گروهی آنلاین پس از تنظیم اتصال سرور فعال می‌شود. حالت تمرینی بدون اینترنت هم کار می‌کند.</p>
+      <div class="row"><button class="primary" id="joinBtn">🏡 ساخت اتاق</button><button class="soft" id="practiceBtn">🎯 تمرین انفرادی</button><button class="soft" id="backHome">بازگشت</button></div>
+      <p class="hint" id="setupHint">اتاق را بساز؛ بازیکنان از فهرست مشترک درخواست ورود می‌دهند و پس از تأیید میزبان وارد می‌شوند.</p><div class="room-directory-wrap"><h3>🌐 اتاق‌های ساخته‌شده</h3><div id="roomDirectory" class="room-directory"><p class="hint">در حال دریافت فهرست اتاق‌ها…</p></div></div>
     </div>
   </section>
 
