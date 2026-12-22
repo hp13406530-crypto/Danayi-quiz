@@ -160,8 +160,8 @@
         <option value="grade5_7">🎓 پایه پنجم تا هفتم</option>
       </select>
       <p class="hint" id="ageHint">سؤال‌ها بر اساس کتاب‌های درسی دوره انتخابی تنظیم می‌شوند.</p>
-      <label for="playerName">نامی که دوستانت می‌بینند</label>
-      <input id="playerName" maxlength="18" placeholder="مثلاً آرش" autocomplete="nickname">
+      <label for="playerName">نام میزبان (فقط برای ساخت اتاق)</label>
+      <input id="playerName" maxlength="18" placeholder="نام بازیکنِ سازنده اتاق" autocomplete="nickname">
       <div style="height:12px"></div>
       <label for="roomCode">کد اتاق (برای بازی گروهی)</label>
       <input id="roomCode" maxlength="8" placeholder="مثلاً 123456" inputmode="numeric">
@@ -193,7 +193,7 @@
         <option value="10">۱۰ سؤال</option><option value="15">۱۵ سؤال</option><option value="20" selected>۲۰ سؤال</option><option value="25">۲۵ سؤال</option><option value="30">۳۰ سؤال</option><option value="35">۳۵ سؤال</option><option value="40">۴۰ سؤال</option><option value="45">۴۵ سؤال</option><option value="50">۵۰ سؤال</option>
       </select>
       <p class="hint">تعداد انتخاب‌شده توسط سازنده اتاق برای همه شرکت‌کنندگان اعمال می‌شود. برای بازی تمرینی نیز همین انتخاب استفاده می‌شود.</p>
-      <p class="hint">برای ساخت اتاق، یک کد دلخواه انتخاب کن. دوستانت از فهرست اتاق‌ها گزینه «قبول دعوت» را می‌زنند؛ برای تمرین انفرادی، دکمه تمرین را انتخاب کن.</p>
+      <p class="hint">برای ساخت اتاق، نام میزبان و کد دلخواه را وارد کن. بازیکنان مهمان، نام خود را در فهرست پایین و کنار دکمه «قبول دعوت» وارد می‌کنند. برای تمرین انفرادی، دکمه تمرین را انتخاب کن.</p>
       <div class="row"><button class="primary" id="joinBtn">🏡 ساخت اتاق</button><button class="soft" id="practiceBtn">🎯 تمرین انفرادی</button><button class="soft" id="backHome">بازگشت</button></div>
       <p class="hint" id="setupHint">اتاق را بساز؛ بازیکنان از فهرست مشترک درخواست ورود می‌دهند و پس از تأیید میزبان وارد می‌شوند.</p><div class="room-directory-wrap"><h3>🌐 اتاق‌های ساخته‌شده</h3><div id="roomDirectory" class="room-directory"><p class="hint">در حال دریافت فهرست اتاق‌ها…</p></div></div>
     </div>
