@@ -221,7 +221,8 @@ async function joinRoom(options={}){
       channel.on('broadcast',{event:'game-start'},({payload})=>{roomHostId=payload.host||roomHostId;if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
-      channel.on('broadcast',{event:'answered'},({payload})=>{if(isHost&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
+      channel.on('broadcast',{event:'answered'},({payload})=>{if(isAuthoritativeHost()&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
+      channel.on('broadcast',{event:'timer-expired'},({payload})=>{if(isAuthoritativeHost()&&matchStarted&&payload.index===qIndex)triggerDeadlineAdvance();});
       channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
       channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,questionCategory,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
@@ -391,13 +392,16 @@ function showQuestion(q,end,participantIds){
   $('answerButtons').innerHTML='';
   q[3].forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=preschool?a:['الف','ب','ج','د'][i]+' ـ '+a;if(preschool)b.style.cssText='font-size:clamp(26px,7vw,42px);text-align:center;min-height:84px';b.onclick=()=>chooseAnswer(i,b);$('answerButtons').append(b);});
   if(timerHandle)clearInterval(timerHandle);
-  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost&&matchStarted&&!questionAdvanceTriggered){
-      // A deadline is authoritative: do not wait for per-player answer broadcasts.
-      requiredAnswerIds.forEach(id=>questionAnswers.add(id));
-      questionAdvanceTriggered=true;
-      if(online)channel.send({type:'broadcast',event:'transition',payload:{host:playerId,seconds:3,index:qIndex}});
-      startTransitionCountdown(3,true);
-    }}} ,200);
+  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(online&&channel)channel.send({type:'broadcast',event:'timer-expired',payload:{id:playerId,index:qIndex}});
+    if(isAuthoritativeHost())triggerDeadlineAdvance();}} ,200);
+}
+function isAuthoritativeHost(){return online?roomHostId===playerId:isHost;}
+function triggerDeadlineAdvance(){
+  if(!matchStarted||!isAuthoritativeHost()||questionAdvanceTriggered)return;
+  requiredAnswerIds.forEach(id=>questionAnswers.add(id));
+  questionAdvanceTriggered=true;
+  if(online&&channel)channel.send({type:'broadcast',event:'transition',payload:{host:playerId,seconds:3,index:qIndex}});
+  startTransitionCountdown(3,true);
 }
 function disableAnswers(){[...$('answerButtons').children].forEach(b=>b.disabled=true);}
 function chooseAnswer(i,button){
@@ -431,7 +435,7 @@ function startTransitionCountdown(seconds=3,advanceAfter=false){
   },1000);
 }
 function checkAllPlayersAnswered(){
-  if(!isHost||!matchStarted||questionAdvanceTriggered)return;
+  if(!isAuthoritativeHost()||!matchStarted||questionAdvanceTriggered)return;
   // In local practice, never wait for remote participant IDs.
   const required=online?(requiredAnswerIds.length?requiredAnswerIds:[playerId]):[playerId];
   if(required.every(id=>questionAnswers.has(id))){
@@ -441,7 +445,7 @@ function checkAllPlayersAnswered(){
   }
 }
 function advanceQuestion(fromTimer=false){
-  if(!isHost||!matchStarted||(!fromTimer&&questionAdvanceTriggered))return;
+  if(!isAuthoritativeHost()||!matchStarted||(!fromTimer&&questionAdvanceTriggered))return;
   questionAdvanceTriggered=true;
   if(timerHandle)clearInterval(timerHandle);
   if(qIndex>=matchQuestions.length-1){finishMatch(scores);if(online)channel.send({type:'broadcast',event:'finish',payload:{host:playerId,scores}});return;}
