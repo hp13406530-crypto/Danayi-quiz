@@ -60,7 +60,7 @@ function syncHostRoomSettings(){
   channel.send({type:'broadcast',event:'room-settings',payload:{host:playerId,ageGroup,questionCategory,totalQuestions}});
   if(advertisedRoom&&directoryChannel){advertisedRoom={...advertisedRoom,ageGroup,questionCategory,totalQuestions};directoryChannel.track(advertisedRoom);}
 }
-$('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();};
+$('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();ensureDirectory().then(renderDirectoryRooms);};
 $('backHome').onclick=()=>show('homeScreen');
 $('joinBtn').onclick=()=>{warmQuestionBank();createRoom();};
 $('practiceBtn').onclick=()=>{warmQuestionBank();joinRoom({practice:true});};
@@ -487,5 +487,6 @@ async function leaveRoom(){
   show('homeScreen');
 }
 $('playerName').addEventListener('focus',()=>{ensureDirectory().then(renderDirectoryRooms);},{once:true});
+if(!$('joinScreen').classList.contains('hidden'))ensureDirectory().then(renderDirectoryRooms);
 $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')createRoom();});
 }
