@@ -407,9 +407,9 @@ function chooseAnswer(i,button){
   if(answered)return;
   if(Date.now()>=endAt){
     answered=true;disableAnswers();
-    $('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';
-    if(isHost){questionAnswers.add(playerId);checkAllPlayersAnswered();}
-    else if(online)channel.send({type:'broadcast',event:'answered',payload:{id:playerId,index:qIndex}});
+    $('feedback').textContent='';
+    if(isHost)triggerDeadlineAdvance();
+    else if(online)startTransitionCountdown(3,false);
     return;
   }
   answered=true;disableAnswers();
