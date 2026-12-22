@@ -86,7 +86,7 @@ assert.doesNotThrow(() => new Function(app.replace(/^export function startApp/, 
 assert.match(app, /if\(!online\)\{players\[playerId\]\.score=scores\[playerId\];renderScores\(\);questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);return;\}/, 'practice timer expiry must enter the shared three-second transition');
 assert.match(app, /if\(!online\)\{\s*\/\/ Practice mode has exactly one required responder: the local player\.\s*requiredAnswerIds=\[playerId\];/, 'practice mode must only wait for the local player');
 assert.match(app, /const required=online\?\(requiredAnswerIds\.length\?requiredAnswerIds:\[playerId\]\):\[playerId\]/, 'practice completion must not wait for remote players');
-assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}\s*else if\(online\)channel\.send/, 'expired answer path must use the shared transition');
+assert.match(app, /channel\.send\(\{type:'broadcast',event:'answered',payload:\{id:playerId,index:qIndex\}\}\);\s*if\(isHost\)\{players\[playerId\]\.score=scores\[playerId\]\|\|0;renderScores\(\);questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}/, 'online answers must be broadcast and host answers must enter the shared transition');
 
 assert.match(html, /modulepreload[^>]+app\.js/, 'application module should be preloaded');
 
