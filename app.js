@@ -386,7 +386,13 @@ function showQuestion(q,end,participantIds){
   $('answerButtons').innerHTML='';
   q[3].forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=preschool?a:['الف','ب','ج','د'][i]+' ـ '+a;if(preschool)b.style.cssText='font-size:clamp(26px,7vw,42px);text-align:center;min-height:84px';b.onclick=()=>chooseAnswer(i,b);$('answerButtons').append(b);});
   if(timerHandle)clearInterval(timerHandle);
-  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost){\n      // The host owns the deadline: unanswered participants are treated as timed out (zero points),\n      // so one inactive device cannot block the round from advancing.\n      requiredAnswerIds.forEach(id=>questionAnswers.add(id));\n      checkAllPlayersAnswered();\n    }}} ,200);
+  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost&&matchStarted&&!questionAdvanceTriggered){
+      // A deadline is authoritative: do not wait for per-player answer broadcasts.
+      requiredAnswerIds.forEach(id=>questionAnswers.add(id));
+      questionAdvanceTriggered=true;
+      if(online)channel.send({type:'broadcast',event:'transition',payload:{host:playerId,seconds:3,index:qIndex}});
+      startTransitionCountdown(3,true);
+    }}} ,200);
 }
 function disableAnswers(){[...$('answerButtons').children].forEach(b=>b.disabled=true);}
 function chooseAnswer(i,button){
@@ -416,7 +422,7 @@ function startTransitionCountdown(seconds=3,advanceAfter=false){
     if(remaining>0){$('timerLabel').textContent='⏳ سؤال بعدی تا '+remaining+' ثانیه';return;}
     clearInterval(timerHandle);timerHandle=null;
     $('timerLabel').textContent='⏳ آماده‌ای؟';
-    if(advanceAfter){questionAdvanceTriggered=false;advanceQuestion();}
+    if(advanceAfter){advanceQuestion(true);}
   },1000);
 }
 function checkAllPlayersAnswered(){
@@ -429,8 +435,8 @@ function checkAllPlayersAnswered(){
     startTransitionCountdown(3,true);
   }
 }
-function advanceQuestion(){
-  if(!isHost||!matchStarted||questionAdvanceTriggered)return;
+function advanceQuestion(fromTimer=false){
+  if(!isHost||!matchStarted||(!fromTimer&&questionAdvanceTriggered))return;
   questionAdvanceTriggered=true;
   if(timerHandle)clearInterval(timerHandle);
   if(qIndex>=matchQuestions.length-1){finishMatch(scores);if(online)channel.send({type:'broadcast',event:'finish',payload:{host:playerId,scores}});return;}
