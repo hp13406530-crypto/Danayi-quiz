@@ -83,7 +83,7 @@ assert.match(html, /id="practiceBtn">🎯 تمرین انفرادی/, 'solo prac
 assert.match(html, /id="roomDirectory"/, 'the shared room list must be visible on the setup screen');
 assert.doesNotThrow(() => new Function(app.replace(/^export function startApp/, 'function startApp')), 'app.js must parse as valid JavaScript');
 
-assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}/, 'practice timer expiry must enter the shared three-second transition');
+assert.match(app, /if\(!online\)\{players\[playerId\]\.score=scores\[playerId\];renderScores\(\);questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);return;\}/, 'practice timer expiry must enter the shared three-second transition');
 assert.match(app, /if\(!online\)\{\s*\/\/ Practice mode has exactly one required responder: the local player\.\s*requiredAnswerIds=\[playerId\];/, 'practice mode must only wait for the local player');
 assert.match(app, /const required=online\?\(requiredAnswerIds\.length\?requiredAnswerIds:\[playerId\]\):\[playerId\]/, 'practice completion must not wait for remote players');
 assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}\s*else if\(online\)channel\.send/, 'expired answer path must use the shared transition');
