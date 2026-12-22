@@ -62,6 +62,7 @@ function syncHostRoomSettings(){
 }
 $('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();ensureDirectory().then(renderDirectoryRooms);};
 $('backHome').onclick=()=>show('homeScreen');
+$('enableNotificationsBtn').onclick=enableRoomNotifications;
 $('joinBtn').onclick=()=>{warmQuestionBank();createRoom();};
 $('practiceBtn').onclick=()=>{warmQuestionBank();joinRoom({practice:true});};
 $('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
@@ -79,6 +80,11 @@ async function connectClient(){
     return createClient(CONFIG.supabaseUrl,CONFIG.supabaseKey,{realtime:{params:{eventsPerSecond:10}}});
   }catch(e){console.warn('Supabase load failed:',e);return null;}
 }
+const VAPID_PUBLIC_KEY=CONFIG.vapidPublicKey||'';
+function base64UrlToBytes(value){const padding='='.repeat((4-value.length%4)%4);const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base64),c=>c.charCodeAt(0));}
+async function ensurePushIdentity(){client=client||await connectClient();if(!client)throw new Error('Push service unavailable');let {data:{session}}=await client.auth.getSession();if(!session){const {data,error}=await client.auth.signInAnonymously();if(error)throw error;session=data.session;}if(!session?.access_token)throw new Error('No device session');return session;}
+async function enableRoomNotifications(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('این مرورگر از اعلان نصب‌شده پشتیبانی نمی‌کند.');return;}if(!VAPID_PUBLIC_KEY){toast('کلید اعلان هنوز در نسخه آزمایشی تنظیم نشده است.');return;}try{const permission=await Notification.requestPermission();if(permission!=='granted'){toast('اجازه اعلان داده نشد.');return;}const session=await ensurePushIdentity();const registration=await navigator.serviceWorker.ready;let subscription=await registration.pushManager.getSubscription();if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(VAPID_PUBLIC_KEY)});const {error}=await client.functions.invoke('room-push',{body:{action:'register',subscription:subscription.toJSON()},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;toast('اعلان اتاق‌های جدید فعال شد. 🔔');const button=$('enableNotificationsBtn');if(button){button.textContent='🔔 اعلان اتاق‌ها فعال است';button.disabled=true;}}catch(error){console.error('Push subscription failed:',error);toast('فعال‌سازی اعلان انجام نشد؛ تنظیمات سرویس را بررسی کن.');}}
+async function sendRoomCreatedPush(info){try{if(!('Notification' in window))return;const session=await ensurePushIdentity();const {error}=await client.functions.invoke('room-push',{body:{action:'room-created',roomToken:info.roomToken,roomCode:info.roomCode,hostName:info.hostName},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;}catch(error){console.warn('Room push notification could not be sent:',error);}}
 let directoryChannel=null, directoryReady=false, directoryPromise=null, roomToken=null, roomHostId=null, pendingRoomRequests={};
 let advertisedRoom=null, approvedJoin=null;
 async function ensureDirectory(){
@@ -201,6 +207,7 @@ async function createRoom(){
   if(result!=='ok'){advertisedRoom=null;await leaveRoom();toast('اتاق ساخته شد اما در فهرست عمومی ثبت نشد؛ لطفاً دوباره تلاش کن.');return;}
   $('ageGroup').disabled=true;$('roomCode').disabled=true;
   renderDirectoryRooms();show('joinScreen');toast('اتاق ساخته شد؛ اکنون منتظر درخواست بازیکنان باش.');
+  sendRoomCreatedPush(advertisedRoom);
 }
 async function joinRoom(options={}){
   roomHostId=options.host?playerId:(options.room?.hostId||roomHostId||null);
