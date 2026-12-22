@@ -222,7 +222,7 @@ async function joinRoom(options={}){
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
       channel.on('broadcast',{event:'answered'},({payload})=>{if(isAuthoritativeHost()&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
-      channel.on('broadcast',{event:'timer-expired'},({payload})=>{if(isAuthoritativeHost()&&matchStarted&&payload.index===qIndex)triggerDeadlineAdvance();});
+      channel.on('broadcast',{event:'timer-expired'},({payload})=>{if(!matchStarted||payload.index!==qIndex)return;if(isHost)triggerDeadlineAdvance();else startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
       channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,questionCategory,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
@@ -393,9 +393,9 @@ function showQuestion(q,end,participantIds){
   q[3].forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=preschool?a:['الف','ب','ج','د'][i]+' ـ '+a;if(preschool)b.style.cssText='font-size:clamp(26px,7vw,42px);text-align:center;min-height:84px';b.onclick=()=>chooseAnswer(i,b);$('answerButtons').append(b);});
   if(timerHandle)clearInterval(timerHandle);
   timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(online&&channel)channel.send({type:'broadcast',event:'timer-expired',payload:{id:playerId,index:qIndex}});
-    if(isAuthoritativeHost())triggerDeadlineAdvance();}} ,200);
+    if(isHost)triggerDeadlineAdvance();else if(online)startTransitionCountdown(3,false);else triggerDeadlineAdvance();}} ,200);
 }
-function isAuthoritativeHost(){return online?roomHostId===playerId:isHost;}
+function isAuthoritativeHost(){return isHost;}
 function triggerDeadlineAdvance(){
   if(!matchStarted||!isAuthoritativeHost()||questionAdvanceTriggered)return;
   requiredAnswerIds.forEach(id=>questionAnswers.add(id));
