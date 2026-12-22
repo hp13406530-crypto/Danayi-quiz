@@ -57,6 +57,7 @@ function syncHostRoomSettings(){
   if(!online||!isHost||!channel)return;
   channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
   channel.send({type:'broadcast',event:'room-settings',payload:{host:playerId,ageGroup,questionCategory,totalQuestions}});
+  if(advertisedRoom&&directoryChannel){advertisedRoom={...advertisedRoom,ageGroup,questionCategory,totalQuestions};directoryChannel.track(advertisedRoom);}
 }
 $('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();};
 $('backHome').onclick=()=>show('homeScreen');
@@ -93,7 +94,7 @@ async function ensureDirectory(){
   directoryChannel.on('broadcast',{event:'room-join-decision'},async({payload})=>{
     const pending=approvedJoin;
     if(!pending||payload.requestId!==pending.requestId||payload.guestId!==playerId||payload.roomToken!==pending.roomToken)return;
-    if(!payload.approved){approvedJoin=null;toast('میزبان درخواست ورودت را نپذیرفت.');return;}
+    if(!payload.approved){approvedJoin=null;renderDirectoryRooms();toast('میزبان درخواست ورودت را نپذیرفت.');return;}
     const info=pending.room;
     $('ageGroup').value=info.ageGroup;updateCategoryOptions();$('questionCategory').value=info.questionCategory;
     $('totalQuestionCount').value=String(info.totalQuestions);$('roomCode').value=info.roomCode;
@@ -272,6 +273,7 @@ function getQuestionTiming(q){
 }
 
 async function startMatch(){
+  if(online&&isHost&&advertisedRoom&&directoryChannel){advertisedRoom={...advertisedRoom,status:'playing'};await directoryChannel.track(advertisedRoom);renderDirectoryRooms();}
   let bankModule;try{bankModule=await loadQuestionBank();}catch(e){toast('بارگذاری سؤال‌ها انجام نشد؛ اتصال اینترنت را بررسی کن.');return;}
   if(online&&!presenceReady){toast('در حال هماهنگ‌سازی بازیکنان؛ چند لحظه صبر کن.');return;}if(online&&!isHost){toast('منتظر شروع مسابقه توسط سازنده اتاق بمان.');return;}
   const bank=ageGroup==='under7'?bankModule.PRESCHOOL_QUESTIONS:ageGroup==='grade5_7'?bankModule.GRADE_5_7_QUESTIONS:bankModule.QUESTIONS;
@@ -463,6 +465,15 @@ function finishMatch(finalScores){
   rows.forEach((p,i)=>{const r=document.createElement('div');r.className='leader';const name=document.createElement('div');name.textContent=(winners.some(w=>w.id===p.id)?'👑 ':(['🥇','🥈','🥉'][i]||'⭐ '))+p.name;const score=document.createElement('div');score.className='rank';score.textContent=p.score+' امتیاز';r.append(name,score);$('finalScores').append(r);});
   show('resultScreen');launchWinnerCelebration();
 }
-async function leaveRoom(){if(timerHandle)clearInterval(timerHandle);if(channel){try{await channel.untrack();await client.removeChannel(channel);}catch(e){}}channel=null;online=false;matchStarted=false;show('homeScreen');}
-$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom();});
+async function leaveRoom(){
+  if(timerHandle)clearInterval(timerHandle);
+  if(channel){try{await channel.untrack();await client.removeChannel(channel);}catch(e){}}
+  channel=null;online=false;matchStarted=false;presenceReady=false;
+  if(advertisedRoom&&directoryChannel){try{await directoryChannel.untrack();}catch(e){}}
+  advertisedRoom=null;roomToken=null;pendingRoomRequests={};isHost=false;
+  $('ageGroup').disabled=false;$('questionCategory').disabled=false;
+  show('homeScreen');
+}
+$('playerName').addEventListener('focus',()=>{ensureDirectory().then(renderDirectoryRooms);},{once:true});
+$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')createRoom();});
 }
