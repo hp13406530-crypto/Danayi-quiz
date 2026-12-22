@@ -60,7 +60,8 @@ function syncHostRoomSettings(){
 }
 $('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();};
 $('backHome').onclick=()=>show('homeScreen');
-$('joinBtn').onclick=()=>{warmQuestionBank();joinRoom();};
+$('joinBtn').onclick=()=>{warmQuestionBank();createRoom();};
+$('practiceBtn').onclick=()=>{warmQuestionBank();joinRoom({practice:true});};
 $('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
 $('startBtn').onclick=startMatch;
 $('leaveBtn').onclick=leaveRoom;
@@ -76,23 +77,130 @@ async function connectClient(){
     return createClient(CONFIG.supabaseUrl,CONFIG.supabaseKey,{realtime:{params:{eventsPerSecond:10}}});
   }catch(e){console.warn('Supabase load failed:',e);return null;}
 }
-async function joinRoom(){
-  ageGroup=$('ageGroup').value;
-  totalQuestions=Number($('totalQuestionCount').value)||20;
+let directoryChannel=null, directoryReady=false, roomToken=null, pendingRoomRequests={};
+let advertisedRoom=null, approvedJoin=null;
+async function ensureDirectory(){
+  if(directoryChannel&&directoryReady)return true;
+  client=client||await connectClient();
+  if(!client)return false;
+  directoryChannel=client.channel('quiz-room-directory-v1',{config:{presence:{key:playerId},broadcast:{ack:true}}});
+  directoryChannel.on('presence',{event:'sync'},renderDirectoryRooms);
+  directoryChannel.on('broadcast',{event:'room-join-request'},({payload})=>{
+    if(!advertisedRoom||payload.hostId!==playerId||payload.roomToken!==roomToken)return;
+    pendingRoomRequests[payload.requestId]={...payload,receivedAt:Date.now()};
+    renderDirectoryRooms();
+  });
+  directoryChannel.on('broadcast',{event:'room-join-decision'},async({payload})=>{
+    const pending=approvedJoin;
+    if(!pending||payload.requestId!==pending.requestId||payload.guestId!==playerId||payload.roomToken!==pending.roomToken)return;
+    if(!payload.approved){approvedJoin=null;toast('میزبان درخواست ورودت را نپذیرفت.');return;}
+    const info=pending.room;
+    $('ageGroup').value=info.ageGroup;updateCategoryOptions();$('questionCategory').value=info.questionCategory;
+    $('totalQuestionCount').value=String(info.totalQuestions);$('roomCode').value=info.roomCode;
+    approvedJoin=null;
+    await joinRoom({approved:true,room:info});
+  });
+  await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(new Error('directory timeout')),9000);
+    directoryChannel.subscribe(status=>{
+      if(status==='SUBSCRIBED'){clearTimeout(timeout);directoryReady=true;renderDirectoryRooms();resolve();}
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}
+    });
+  }).catch(error=>{console.warn('Room directory unavailable:',error);directoryReady=false;});
+  return directoryReady;
+}
+function directoryRooms(){
+  if(!directoryChannel)return [];
+  const all=Object.values(directoryChannel.presenceState()).flat().filter(p=>p&&p.kind==='room'&&p.status==='waiting'&&p.roomCode&&p.hostId);
+  const unique=new Map();
+  all.forEach(p=>{const key=p.scope+'|'+p.roomCode;if(!unique.has(key))unique.set(key,p);});
+  return [...unique.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+}
+function renderDirectoryRooms(){
+  const root=$('roomDirectory');if(!root)return;
+  const rooms=directoryRooms();root.innerHTML='';
+  if(!rooms.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='هنوز اتاقی برای پیوستن ساخته نشده است. می‌توانی اولین اتاق را بسازی.';root.append(empty);}
+  rooms.forEach(info=>{
+    const card=document.createElement('div');card.className='room-card';
+    const title=document.createElement('strong');title.textContent='اتاق '+info.roomCode+' • میزبان: '+info.hostName;
+    const details=document.createElement('p');details.textContent=(info.ageGroup==='under7'?'پیش‌دبستانی':info.ageGroup==='grade5_7'?'پایه پنجم تا هفتم':'پایه سوم تا پنجم')+' | منبع: '+categoryDisplay(info.questionCategory)+' | '+info.totalQuestions+' سؤال';
+    const status=document.createElement('span');status.className='status';status.textContent='در انتظار بازیکنان';
+    card.append(title,details,status);
+    if(info.hostId===playerId&&advertisedRoom&&info.roomToken===roomToken){
+      const requests=Object.values(pendingRoomRequests).filter(r=>r.hostId===playerId&&r.roomToken===roomToken);
+      requests.forEach(req=>{
+        const row=document.createElement('div');row.className='request-row';
+        const who=document.createElement('span');who.textContent='درخواست ورود از '+req.guestName;
+        const accept=document.createElement('button');accept.className='primary';accept.textContent='تأیید ورود';
+        accept.onclick=()=>decideRoomRequest(req,true);
+        const reject=document.createElement('button');reject.className='soft';reject.textContent='رد';
+        reject.onclick=()=>decideRoomRequest(req,false);
+        row.append(who,accept,reject);card.append(row);
+      });
+      const enter=document.createElement('button');enter.className='secondary';enter.textContent='رفتن به اتاق و شروع بازی';
+      enter.onclick=()=>show('lobbyScreen');card.append(enter);
+    }else{
+      const join=document.createElement('button');join.className='primary';join.textContent='قبول دعوت';
+      join.disabled=!!approvedJoin;
+      join.onclick=()=>requestRoomEntry(info);
+      card.append(join);
+    }
+    root.append(card);
+  });
+}
+async function requestRoomEntry(info){
+  const name=$('playerName').value.trim().slice(0,18);
+  if(!name){toast('ابتدا نام بازیکن را وارد کن.');$('playerName').focus();return;}
+  if(!await ensureDirectory()){toast('اتصال به فهرست اتاق‌ها برقرار نشد؛ دوباره تلاش کن.');return;}
+  const requestId=crypto.randomUUID();
+  approvedJoin={requestId,roomToken:info.roomToken,room:info};
+  const result=await directoryChannel.send({type:'broadcast',event:'room-join-request',payload:{requestId,roomToken:info.roomToken,roomCode:info.roomCode,scope:info.scope,hostId:info.hostId,guestId:playerId,guestName:name}});
+  if(result!=='ok'){approvedJoin=null;toast('ارسال درخواست انجام نشد؛ اتصال اینترنت را بررسی کن.');return;}
+  toast('درخواستت برای میزبان ارسال شد؛ منتظر تأیید بمان.');
+  renderDirectoryRooms();
+}
+async function decideRoomRequest(req,approved){
+  if(!directoryChannel||!advertisedRoom||req.hostId!==playerId||req.roomToken!==roomToken)return;
+  const result=await directoryChannel.send({type:'broadcast',event:'room-join-decision',payload:{requestId:req.requestId,roomToken,guestId:req.guestId,approved}});
+  if(result==='ok'){delete pendingRoomRequests[req.requestId];renderDirectoryRooms();toast(approved?'درخواست بازیکن تأیید شد.':'درخواست رد شد.');}
+  else toast('ارسال پاسخ به بازیکن انجام نشد.');
+}
+async function createRoom(){
+  const name=$('playerName').value.trim().slice(0,18);
+  if(!name){toast('لطفاً ابتدا نام بازیکن را وارد کن.');$('playerName').focus();return;}
+  const code=$('roomCode').value.trim().replace(/\\s/g,'').slice(0,8);
+  if(!code){toast('برای ساخت اتاق یک کد دلخواه وارد کن.');$('roomCode').focus();return;}
+  if(code==='تمرینی'){toast('برای ساخت اتاق آنلاین، کدی غیر از «تمرینی» انتخاب کن.');return;}
+  if(!await ensureDirectory()){toast('اتصال به فهرست مشترک اتاق‌ها برقرار نشد؛ ساخت اتاق ممکن نیست.');return;}
+  const age=$('ageGroup').value,scope=age==='under7'?'preschool':age==='grade5_7'?'grade5_7':'grade3_5';
+  if(directoryRooms().some(p=>p.scope===scope&&p.roomCode===code)){toast('این کد اتاق در حال حاضر استفاده می‌شود؛ کد دیگری انتخاب کن.');return;}
+  roomToken=crypto.randomUUID();
+  await joinRoom({host:true});
+  if(!online||!isHost){toast('اتاق آنلاین ساخته نشد؛ وضعیت اتصال را بررسی کن.');return;}
+  advertisedRoom={roomCode:room,scope,hostId:playerId,hostName:playerName,ageGroup,questionCategory,totalQuestions,createdAt:Date.now(),roomToken,status:'waiting'};
+  const result=await directoryChannel.track(advertisedRoom);
+  if(result!=='ok'){advertisedRoom=null;toast('اتاق ساخته شد اما در فهرست عمومی ثبت نشد؛ لطفاً دوباره تلاش کن.');return;}
+  renderDirectoryRooms();show('joinScreen');toast('اتاق ساخته شد؛ اکنون منتظر درخواست بازیکنان باش.');
+}
+async function joinRoom(options={}){
+  ageGroup=options.room?.ageGroup||$('ageGroup').value;
+  totalQuestions=Number(options.room?.totalQuestions||$('totalQuestionCount').value)||20;
   applyAgeTheme(ageGroup);
   playerName=$('playerName').value.trim().slice(0,18);
   if(!playerName){toast('لطفاً نام بازیکن را وارد کن.');return;}
-  room=$('roomCode').value.trim().replace(/\s/g,'').slice(0,8)||'تمرینی';
-  questionCategory=$('questionCategory').value||'all';
+  room=options.room?.roomCode||$('roomCode').value.trim().replace(/\\s/g,'').slice(0,8)||(options.practice?'تمرینی':'');
+  if(!room){toast('برای ساخت اتاق، کد اتاق را وارد کن.');return;}
+  questionCategory=options.room?.questionCategory||$('questionCategory').value||'all';
+  $('ageGroup').value=ageGroup;updateCategoryOptions();$('questionCategory').value=questionCategory;$('totalQuestionCount').value=String(totalQuestions);
   players={};scores={};online=false;isHost=false;presenceReady=false;
   $('roomCodeLabel').textContent=room+' • '+(ageGroup==='under7'?'پیش‌دبستانی':ageGroup==='grade5_7'?'پایه پنجم تا هفتم':'پایه سوم تا پنجم');
   $('roomCategoryLabel').textContent=categoryDisplay(questionCategory);
-  client=room!=='تمرینی'?await connectClient():null;
-  if(client && room!=='تمرینی'){
+  client=room!=='تمرینی'?client||await connectClient():null;
+  if(client&&room!=='تمرینی'){
     try{
       const roomScope=ageGroup==='under7'?'preschool':ageGroup==='grade5_7'?'grade5_7':'grade3_5';
       channel=client.channel('quiz-room-'+roomScope+'-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
-      channel.on('presence',{event:'sync'},()=>{refreshRoomPresence();});
+      channel.on('presence',{event:'sync'},()=>refreshRoomPresence());
       channel.on('broadcast',{event:'room-settings'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);questionCategory=payload.questionCategory||'all';$('questionCategory').value=questionCategory;totalQuestions=Number(payload.totalQuestions)||totalQuestions;$('totalQuestionCount').value=String(totalQuestions);$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);}});
       channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
@@ -101,19 +209,20 @@ async function joinRoom(){
       channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
       channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,questionCategory,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
-      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt, payload.participantIds||[]);show('gameScreen');}});
-      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
-        await new Promise(resolve=>{let attempts=0;const check=()=>{refreshRoomPresence();if(presenceReady||attempts++>=25){resolve();return;}setTimeout(check,100);};check();});
-        if(!presenceReady)throw new Error('room presence sync timeout');
-        resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
-      
-      $('connectionPill').textContent='اتصال گروهی آنلاین';
-      $('roomStatus').textContent='آنلاین • همگام‌سازی فعال';$('roomStatus').className='status';
+      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
+      await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});await new Promise(resolve=>{let attempts=0;const check=()=>{refreshRoomPresence();if(presenceReady||attempts++>=25){resolve();return;}setTimeout(check,100);};check();});if(!presenceReady)throw new Error('room presence sync timeout');resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
+      $('connectionPill').textContent='اتصال گروهی آنلاین';$('roomStatus').textContent='آنلاین • همگام‌سازی فعال';$('roomStatus').className='status';
       await channel.send({type:'broadcast',event:'state-request',payload:{id:playerId}});
-    }catch(e){online=false;isHost=true;toast('اتصال آنلاین برقرار نشد؛ حالت تمرینی فعال شد.');}
-  }else if(room!=='تمرینی'&&!client){toast('برای اتاق آنلاین ابتدا تنظیم سرور لازم است؛ فعلاً حالت تمرینی فعال شد.');}
-  if(!online){isHost=true;players[playerId]={id:playerId,name:playerName,score:0,ageGroup};scores[playerId]=0;$('connectionPill').textContent='حالت تمرینی';$('roomStatus').textContent='تمرینی / محلی';$('roomStatus').className='status off';}
-  renderPlayers();show('lobbyScreen');
+    }catch(e){online=false;isHost=!!options.practice;toast(options.practice?'اتصال آنلاین برقرار نشد؛ حالت تمرینی فعال شد.':'اتصال اتاق آنلاین برقرار نشد؛ لطفاً دوباره تلاش کن.');}
+  }else if(room!=='تمرینی'&&!client){toast('اتصال سرور برقرار نشد؛ ساخت یا ورود آنلاین ممکن نیست.');return;}
+  if(!online){
+    if(!options.practice)return;
+    isHost=true;players[playerId]={id:playerId,name:playerName,score:0,ageGroup};scores[playerId]=0;
+    $('connectionPill').textContent='حالت تمرینی';$('roomStatus').textContent='تمرینی / محلی';$('roomStatus').className='status off';
+  }
+  renderPlayers();
+  if(options.host){show('joinScreen');}
+  else show('lobbyScreen');
 }
 function refreshRoomPresence(){
   if(!channel)return;
