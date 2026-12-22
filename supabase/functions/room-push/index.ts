@@ -55,6 +55,14 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(roomToken) || !roomCode) {
         return json({ error: "invalid_room" }, 400);
       }
+      const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+      const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+      const subject = Deno.env.get("VAPID_SUBJECT");
+      if (!publicKey || !privateKey || !subject) {
+        return json({ error: "push_keys_not_configured" }, 503);
+      }
+      webpush.setVapidDetails(subject, publicKey, privateKey);
+
       const { error: eventError } = await admin.from("room_push_events").insert({
         room_token: roomToken,
         created_by: userId,
@@ -67,14 +75,6 @@ Deno.serve(async (req: Request) => {
         .select("endpoint,subscription")
         .neq("user_id", userId);
       if (readError) throw readError;
-
-      const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
-      const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-      const subject = Deno.env.get("VAPID_SUBJECT");
-      if (!publicKey || !privateKey || !subject) {
-        return json({ error: "push_keys_not_configured" }, 503);
-      }
-      webpush.setVapidDetails(subject, publicKey, privateKey);
       const notification = JSON.stringify({
         title: "🎮 اتاق جدید در با دانایی؛ دانا شو",
         body: "بازیکن «" + hostName + "» منتظر هم‌بازی است. کد اتاق: " + roomCode,
