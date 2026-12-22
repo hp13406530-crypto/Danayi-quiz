@@ -191,7 +191,7 @@ async function createRoom(){
   if(!online||!isHost){toast('اتاق آنلاین ساخته نشد؛ وضعیت اتصال را بررسی کن.');return;}
   advertisedRoom={kind:'room',roomCode:room,scope,hostId:playerId,hostName:playerName,ageGroup,questionCategory,totalQuestions,createdAt:Date.now(),roomToken,status:'waiting'};
   const result=await directoryChannel.track(advertisedRoom);
-  if(result!=='ok'){advertisedRoom=null;toast('اتاق ساخته شد اما در فهرست عمومی ثبت نشد؛ لطفاً دوباره تلاش کن.');return;}
+  if(result!=='ok'){advertisedRoom=null;await leaveRoom();toast('اتاق ساخته شد اما در فهرست عمومی ثبت نشد؛ لطفاً دوباره تلاش کن.');return;}
   renderDirectoryRooms();show('joinScreen');toast('اتاق ساخته شد؛ اکنون منتظر درخواست بازیکنان باش.');
 }
 async function joinRoom(options={}){
@@ -225,7 +225,7 @@ async function joinRoom(options={}){
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});await new Promise(resolve=>{let attempts=0;const check=()=>{refreshRoomPresence();if(presenceReady||attempts++>=25){resolve();return;}setTimeout(check,100);};check();});if(!presenceReady)throw new Error('room presence sync timeout');resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
       $('connectionPill').textContent='اتصال گروهی آنلاین';$('roomStatus').textContent='آنلاین • همگام‌سازی فعال';$('roomStatus').className='status';
       await channel.send({type:'broadcast',event:'state-request',payload:{id:playerId}});
-    }catch(e){online=false;isHost=!!options.practice;toast(options.practice?'اتصال آنلاین برقرار نشد؛ حالت تمرینی فعال شد.':'اتصال اتاق آنلاین برقرار نشد؛ لطفاً دوباره تلاش کن.');}
+    }catch(e){online=false;isHost=!!options.practice;if(channel){try{await client.removeChannel(channel);}catch(ignore){}channel=null;}toast(options.practice?'اتصال آنلاین برقرار نشد؛ حالت تمرینی فعال شد.':'اتصال اتاق آنلاین برقرار نشد؛ لطفاً دوباره تلاش کن.');}
   }else if(room!=='تمرینی'&&!client){toast('اتصال سرور برقرار نشد؛ ساخت یا ورود آنلاین ممکن نیست.');return;}
   if(!online){
     if(!options.practice)return;
