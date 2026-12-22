@@ -1,4 +1,4 @@
-const CACHE='danayi-pwa-v30-room-flow-20261222';
+const CACHE='danayi-pwa-v31-push-20261222';
 // Keep installation focused on the one asset required for first-use offline practice.
 // The app shell, manifest, and icons are cached lazily by the fetch handler when requested.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
