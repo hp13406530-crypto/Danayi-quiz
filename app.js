@@ -171,7 +171,7 @@ async function decideRoomRequest(req,approved){
 async function createRoom(){
   const name=$('playerName').value.trim().slice(0,18);
   if(!name){toast('لطفاً ابتدا نام بازیکن را وارد کن.');$('playerName').focus();return;}
-  const code=$('roomCode').value.trim().replace(/\\s/g,'').slice(0,8);
+  const code=$('roomCode').value.trim().replace(/\s/g,'').slice(0,8);
   if(!code){toast('برای ساخت اتاق یک کد دلخواه وارد کن.');$('roomCode').focus();return;}
   if(code==='تمرینی'){toast('برای ساخت اتاق آنلاین، کدی غیر از «تمرینی» انتخاب کن.');return;}
   if(!await ensureDirectory()){toast('اتصال به فهرست مشترک اتاق‌ها برقرار نشد؛ ساخت اتاق ممکن نیست.');return;}
@@ -191,7 +191,7 @@ async function joinRoom(options={}){
   applyAgeTheme(ageGroup);
   playerName=$('playerName').value.trim().slice(0,18);
   if(!playerName){toast('لطفاً نام بازیکن را وارد کن.');return;}
-  room=options.practice?'تمرینی':(options.room?.roomCode||$('roomCode').value.trim().replace(/\\s/g,'').slice(0,8));
+  room=options.practice?'تمرینی':(options.room?.roomCode||$('roomCode').value.trim().replace(/\s/g,'').slice(0,8));
   if(!room){toast('برای ساخت اتاق، کد اتاق را وارد کن.');return;}
   questionCategory=options.room?.questionCategory||$('questionCategory').value||'all';
   $('ageGroup').value=ageGroup;updateCategoryOptions();$('questionCategory').value=questionCategory;$('totalQuestionCount').value=String(totalQuestions);
