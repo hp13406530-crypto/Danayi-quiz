@@ -152,16 +152,21 @@ function renderDirectoryRooms(){
       const enter=document.createElement('button');enter.className='secondary';enter.textContent='رفتن به اتاق و شروع بازی';
       enter.onclick=()=>show('lobbyScreen');card.append(enter);
     }else{
+      const inviteRow=document.createElement('div');inviteRow.className='request-row';
+      const guestName=document.createElement('input');
+      guestName.type='text';guestName.maxLength=18;guestName.autocomplete='nickname';
+      guestName.placeholder='نام بازیکن';guestName.setAttribute('aria-label','نام بازیکن برای ورود به اتاق '+info.roomCode);
+      guestName.style.cssText='flex:1;min-width:130px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit';
       const join=document.createElement('button');join.className='primary';join.textContent='قبول دعوت';
       join.disabled=!!approvedJoin;
-      join.onclick=()=>requestRoomEntry(info);
-      card.append(join);
+      join.onclick=()=>requestRoomEntry(info,guestName.value);
+      inviteRow.append(guestName,join);card.append(inviteRow);
     }
     root.append(card);
   });
 }
-async function requestRoomEntry(info){
-  const name=$('playerName').value.trim().slice(0,18);
+async function requestRoomEntry(info, enteredName){
+  const name=String(enteredName||'').trim().slice(0,18);
   if(!name){toast('ابتدا نام بازیکن را وارد کن.');$('playerName').focus();return;}
   if(!await ensureDirectory()){toast('اتصال به فهرست اتاق‌ها برقرار نشد؛ دوباره تلاش کن.');return;}
   const requestId=crypto.randomUUID();
