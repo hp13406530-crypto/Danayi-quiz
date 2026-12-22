@@ -72,7 +72,17 @@ assert.match(app, /const historyKey='danayi_recent_'\+ageGroup/, 'question histo
 assert.match(app, /if\(fresh\.length===0\)/, 'a new question cycle must start only after the current source is exhausted');
 assert.match(app, /matchQuestions=shuffle\(matchQuestions\)/, 'questions from different categories must be interleaved');
 assert.match(app, /startTransitionCountdown\(3,true\)/, 'next question must wait for the three-second transition');
-assert.match(app, /if\(!online\)\{isHost=true;players\[playerId\]/, 'offline practice mode must assign the local player as host');
+assert.match(app, /if\(!online\)\{\s*if\(!options\.practice\)return;\s*isHost=true;players\[playerId\]/, 'offline practice mode must assign the local player as host');
+assert.match(app, /kind:'room'.*status:'waiting'/, 'created rooms must advertise themselves in the shared directory');
+assert.match(app, /quiz-room-directory-v1/, 'all devices must subscribe to the shared room directory');
+assert.match(app, /event:'room-join-request'/, 'players must send a join request instead of joining immediately');
+assert.match(app, /event:'room-join-decision'/, 'host approval or rejection must be broadcast to the requesting player');
+assert.match(app, /await joinRoom\(\{approved:true,room:info\}\)/, 'players must join the game channel only after host approval');
+assert.match(html, /id="joinBtn">🏡 ساخت اتاق/, 'the primary setup action must create a room');
+assert.match(html, /id="practiceBtn">🎯 تمرین انفرادی/, 'solo practice must remain available');
+assert.match(html, /id="roomDirectory"/, 'the shared room list must be visible on the setup screen');
+assert.doesNotThrow(() => new Function(app.replace(/^export function startApp/, 'function startApp')), 'app.js must parse as valid JavaScript');
+
 assert.match(app, /if\(isHost\)\{questionAnswers\.add\(playerId\);checkAllPlayersAnswered\(\);\}/, 'practice timer expiry must enter the shared three-second transition');
 assert.match(app, /if\(!online\)\{\s*\/\/ Practice mode has exactly one required responder: the local player\.\s*requiredAnswerIds=\[playerId\];/, 'practice mode must only wait for the local player');
 assert.match(app, /const required=online\?\(requiredAnswerIds\.length\?requiredAnswerIds:\[playerId\]\):\[playerId\]/, 'practice completion must not wait for remote players');
