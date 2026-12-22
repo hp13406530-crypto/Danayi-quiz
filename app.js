@@ -386,7 +386,7 @@ function showQuestion(q,end,participantIds){
   $('answerButtons').innerHTML='';
   q[3].forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=preschool?a:['الف','ب','ج','د'][i]+' ـ '+a;if(preschool)b.style.cssText='font-size:clamp(26px,7vw,42px);text-align:center;min-height:84px';b.onclick=()=>chooseAnswer(i,b);$('answerButtons').append(b);});
   if(timerHandle)clearInterval(timerHandle);
-  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost){questionAnswers.add(playerId);checkAllPlayersAnswered();}}},200);
+  timerHandle=setInterval(()=>{const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timerLabel').textContent='⏳ '+left+' ثانیه';if(left<=0){clearInterval(timerHandle);timerHandle=null;if(!answered){answered=true;disableAnswers();$('feedback').textContent='⏰ زمان پاسخ‌گویی تمام شد؛ امتیاز این سؤال صفر شد.';}if(isHost){\n      // The host owns the deadline: unanswered participants are treated as timed out (zero points),\n      // so one inactive device cannot block the round from advancing.\n      requiredAnswerIds.forEach(id=>questionAnswers.add(id));\n      checkAllPlayersAnswered();\n    }}} ,200);
 }
 function disableAnswers(){[...$('answerButtons').children].forEach(b=>b.disabled=true);}
 function chooseAnswer(i,button){
