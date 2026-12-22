@@ -63,7 +63,7 @@ assert.match(app, /function shuffle\(a\).*for\(let i=out\.length-1;i>0;i--\)/s, 
 assert.match(app, /warmQuestionBank\(\)/, 'question bank must be warmed before start');
 assert.match(app, /previousIndex>=0&&newCorrectIndex===previousIndex/, 'repeated question answer position must rotate');
 assert.doesNotMatch(html, /age-over8|نسخه آزمایشی ۰٫۳/, 'obsolete age and footer labels must be removed');
-assert.match(sw, /danayi-pwa-v29-mascot-image-20261220/, 'service worker cache version must be refreshed');
+assert.match(sw, /danayi-pwa-v31-push-20261222/, 'service worker cache version must match the v31 push build');
 assert.match(app, /under7:\[\['شکل‌ها'/, 'preschool age group must expose its dedicated category set');
 assert.match(app, /grade3_5:\[\['هوش و منطق'/, 'grades 3–5 must expose their category set');
 assert.match(app, /grade5_7:\[\['هوش و منطق'/, 'grades 5–7 must expose their category set');
