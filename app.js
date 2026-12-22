@@ -192,6 +192,7 @@ async function createRoom(){
   advertisedRoom={kind:'room',roomCode:room,scope,hostId:playerId,hostName:playerName,ageGroup,questionCategory,totalQuestions,createdAt:Date.now(),roomToken,status:'waiting'};
   const result=await directoryChannel.track(advertisedRoom);
   if(result!=='ok'){advertisedRoom=null;await leaveRoom();toast('اتاق ساخته شد اما در فهرست عمومی ثبت نشد؛ لطفاً دوباره تلاش کن.');return;}
+  $('ageGroup').disabled=true;$('roomCode').disabled=true;
   renderDirectoryRooms();show('joinScreen');toast('اتاق ساخته شد؛ اکنون منتظر درخواست بازیکنان باش.');
 }
 async function joinRoom(options={}){
@@ -246,7 +247,7 @@ function refreshRoomPresence(){
   isHost=members[0].id===playerId;
   const hostMember=members[0];
   if(hostMember.ageGroup&&hostMember.ageGroup!==ageGroup){ageGroup=hostMember.ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);}
-  $('ageGroup').disabled=!isHost;
+  $('ageGroup').disabled=!!advertisedRoom||!isHost;
   if(hostMember.questionCategory){questionCategory=hostMember.questionCategory;$('questionCategory').value=questionCategory;}
   if(Number(hostMember.totalQuestions)>0){totalQuestions=Number(hostMember.totalQuestions);$('totalQuestionCount').value=String(totalQuestions);}
   $('questionCategory').disabled=!isHost;
@@ -482,7 +483,7 @@ async function leaveRoom(){
   channel=null;online=false;matchStarted=false;presenceReady=false;
   if(advertisedRoom&&directoryChannel){try{await directoryChannel.untrack();}catch(e){}}
   advertisedRoom=null;roomToken=null;pendingRoomRequests={};isHost=false;
-  $('ageGroup').disabled=false;$('questionCategory').disabled=false;
+  $('ageGroup').disabled=false;$('questionCategory').disabled=false;$('roomCode').disabled=false;
   show('homeScreen');
 }
 $('playerName').addEventListener('focus',()=>{ensureDirectory().then(renderDirectoryRooms);},{once:true});
