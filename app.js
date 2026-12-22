@@ -79,7 +79,7 @@ async function connectClient(){
     return createClient(CONFIG.supabaseUrl,CONFIG.supabaseKey,{realtime:{params:{eventsPerSecond:10}}});
   }catch(e){console.warn('Supabase load failed:',e);return null;}
 }
-let directoryChannel=null, directoryReady=false, directoryPromise=null, roomToken=null, pendingRoomRequests={};
+let directoryChannel=null, directoryReady=false, directoryPromise=null, roomToken=null, roomHostId=null, pendingRoomRequests={};
 let advertisedRoom=null, approvedJoin=null;
 async function ensureDirectory(){
   if(directoryChannel&&directoryReady)return true;
@@ -100,6 +100,7 @@ async function ensureDirectory(){
       if(!pending||payload.requestId!==pending.requestId||payload.guestId!==playerId||payload.roomToken!==pending.roomToken)return;
       if(!payload.approved){approvedJoin=null;renderDirectoryRooms();toast('میزبان درخواست ورودت را نپذیرفت.');return;}
       const info=pending.room;
+      roomHostId=info.hostId||null;
       $('ageGroup').value=info.ageGroup;updateCategoryOptions();$('questionCategory').value=info.questionCategory;
       $('totalQuestionCount').value=String(info.totalQuestions);$('roomCode').value=info.roomCode;
       approvedJoin=null;
@@ -187,6 +188,7 @@ async function createRoom(){
   const age=$('ageGroup').value,scope=age==='under7'?'preschool':age==='grade5_7'?'grade5_7':'grade3_5';
   if(directoryAllRooms().some(p=>p.scope===scope&&p.roomCode===code)){toast('این کد اتاق در حال حاضر استفاده می‌شود؛ کد دیگری انتخاب کن.');return;}
   roomToken=crypto.randomUUID();
+  roomHostId=playerId;
   await joinRoom({host:true});
   if(!online||!isHost){toast('اتاق آنلاین ساخته نشد؛ وضعیت اتصال را بررسی کن.');return;}
   advertisedRoom={kind:'room',roomCode:room,scope,hostId:playerId,hostName:playerName,ageGroup,questionCategory,totalQuestions,createdAt:Date.now(),roomToken,status:'waiting'};
@@ -196,6 +198,7 @@ async function createRoom(){
   renderDirectoryRooms();show('joinScreen');toast('اتاق ساخته شد؛ اکنون منتظر درخواست بازیکنان باش.');
 }
 async function joinRoom(options={}){
+  roomHostId=options.host?playerId:(options.room?.hostId||roomHostId||null);
   ageGroup=options.room?.ageGroup||$('ageGroup').value;
   totalQuestions=Number(options.room?.totalQuestions||$('totalQuestionCount').value)||20;
   applyAgeTheme(ageGroup);
@@ -215,14 +218,14 @@ async function joinRoom(options={}){
       channel=client.channel('quiz-room-'+roomScope+'-'+room,{config:{presence:{key:playerId},broadcast:{ack:true}}});
       channel.on('presence',{event:'sync'},()=>refreshRoomPresence());
       channel.on('broadcast',{event:'room-settings'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);questionCategory=payload.questionCategory||'all';$('questionCategory').value=questionCategory;totalQuestions=Number(payload.totalQuestions)||totalQuestions;$('totalQuestionCount').value=String(totalQuestions);$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);}});
-      channel.on('broadcast',{event:'game-start'},({payload})=>{if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
+      channel.on('broadcast',{event:'game-start'},({payload})=>{roomHostId=payload.host||roomHostId;if(payload.host!==playerId){isHost=false;matchStarted=true;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index||0;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       channel.on('broadcast',{event:'question'},({payload})=>{if(payload.host!==playerId){ageGroup=payload.ageGroup||ageGroup;qIndex=payload.index;showQuestion(payload.question,payload.endAt,payload.participantIds||[]);}});
       channel.on('broadcast',{event:'score'},({payload})=>{scores[payload.id]=payload.score;if(players[payload.id])players[payload.id].score=payload.score;renderScores();renderPlayers();});
       channel.on('broadcast',{event:'answered'},({payload})=>{if(isHost&&matchStarted&&payload.index===qIndex){questionAnswers.add(payload.id);checkAllPlayersAnswered();}});
       channel.on('broadcast',{event:'transition'},({payload})=>{if(payload.host!==playerId&&matchStarted)startTransitionCountdown(3,false);});
       channel.on('broadcast',{event:'finish'},({payload})=>{if(payload.host!==playerId)finishMatch(payload.scores);});
       channel.on('broadcast',{event:'state-request'},({payload})=>{if(isHost&&matchStarted)channel.send({type:'broadcast',event:'state-response',payload:{to:payload.id,host:playerId,ageGroup,questionCategory,index:qIndex,question:currentQ,endAt,questions:matchQuestions,totalQuestions:matchQuestions.length,scores,participantIds:requiredAnswerIds}});});
-      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){isHost=false;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
+      channel.on('broadcast',{event:'state-response'},({payload})=>{if(payload.to===playerId&&payload.question){roomHostId=payload.host||roomHostId;isHost=false;ageGroup=payload.ageGroup||ageGroup;questionCategory=payload.questionCategory||'all';matchQuestions=payload.questions;totalQuestions=payload.totalQuestions||matchQuestions.length||20;qIndex=payload.index;scores=payload.scores||{};showQuestion(payload.question,payload.endAt,payload.participantIds||[]);show('gameScreen');}});
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('timeout')),9000);channel.subscribe(async status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);online=true;await channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});await new Promise(resolve=>{let attempts=0;const check=()=>{refreshRoomPresence();if(presenceReady||attempts++>=25){resolve();return;}setTimeout(check,100);};check();});if(!presenceReady)throw new Error('room presence sync timeout');resolve();}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timeout);reject(new Error(status));}});});
       $('connectionPill').textContent='اتصال گروهی آنلاین';$('roomStatus').textContent='آنلاین • همگام‌سازی فعال';$('roomStatus').className='status';
       await channel.send({type:'broadcast',event:'state-request',payload:{id:playerId}});
@@ -244,8 +247,10 @@ function refreshRoomPresence(){
   members.sort((a,b)=>(Number(a.joinedAt)||0)-(Number(b.joinedAt)||0)||String(a.id).localeCompare(String(b.id)));
   players={};
   members.forEach(p=>{players[p.id]={id:p.id,name:p.name,score:scores[p.id]||0,ageGroup:p.ageGroup||'grade3_5'};});
-  isHost=members[0].id===playerId;
-  const hostMember=members[0];
+  const presenceLeaderId=members[0].id;
+  if(!roomHostId)roomHostId=presenceLeaderId;
+  isHost=roomHostId===playerId;
+  const hostMember=members.find(p=>p.id===roomHostId)||members[0];
   if(hostMember.ageGroup&&hostMember.ageGroup!==ageGroup){ageGroup=hostMember.ageGroup;$('ageGroup').value=ageGroup;updateCategoryOptions();applyAgeTheme(ageGroup);}
   $('ageGroup').disabled=!!advertisedRoom||!isHost;
   if(hostMember.questionCategory){questionCategory=hostMember.questionCategory;$('questionCategory').value=questionCategory;}
@@ -488,7 +493,7 @@ async function leaveRoom(){
   if(channel){try{await channel.untrack();await client.removeChannel(channel);}catch(e){}}
   channel=null;online=false;matchStarted=false;presenceReady=false;
   if(advertisedRoom&&directoryChannel){try{await directoryChannel.untrack();}catch(e){}}
-  advertisedRoom=null;roomToken=null;pendingRoomRequests={};isHost=false;
+  advertisedRoom=null;roomToken=null;roomHostId=null;pendingRoomRequests={};isHost=false;
   $('ageGroup').disabled=false;$('questionCategory').disabled=false;$('roomCode').disabled=false;
   show('homeScreen');
 }
