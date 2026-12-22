@@ -53,6 +53,7 @@ function updateCategoryOptions(){
 updateCategoryOptions();
 $('ageGroup').addEventListener('change',()=>{const group=$('ageGroup').value;updateCategoryOptions();applyAgeTheme(group);questionCategory=$('questionCategory').value||'all';$('ageHint').textContent=group==='under7'?'پرسش‌ها کوتاه، تصویری و مناسب آمادگی دبستان هستند.':group==='grade5_7'?'پرسش‌ها بر اساس موضوعات کتاب‌های پایه پنجم، ششم و هفتم تنظیم می‌شوند.':'پرسش‌ها بر اساس کتاب‌های پایه سوم تا پنجم ابتدایی تنظیم می‌شوند.';syncHostRoomSettings();});
 $('questionCategory').addEventListener('change',()=>{questionCategory=$('questionCategory').value||'all';$('roomCategoryLabel').textContent=categoryDisplay(questionCategory);syncHostRoomSettings();});
+$('totalQuestionCount').addEventListener('change',()=>{totalQuestions=Number($('totalQuestionCount').value)||20;syncHostRoomSettings();});
 function syncHostRoomSettings(){
   if(!online||!isHost||!channel)return;
   channel.track({id:playerId,name:playerName,ageGroup,questionCategory,totalQuestions,joinedAt:Date.now()});
@@ -110,13 +111,14 @@ async function ensureDirectory(){
   }).catch(error=>{console.warn('Room directory unavailable:',error);directoryReady=false;});
   return directoryReady;
 }
-function directoryRooms(){
+function directoryAllRooms(){
   if(!directoryChannel)return [];
-  const all=Object.values(directoryChannel.presenceState()).flat().filter(p=>p&&p.kind==='room'&&p.status==='waiting'&&p.roomCode&&p.hostId);
+  const all=Object.values(directoryChannel.presenceState()).flat().filter(p=>p&&p.kind==='room'&&p.roomCode&&p.hostId);
   const unique=new Map();
   all.forEach(p=>{const key=p.scope+'|'+p.roomCode;if(!unique.has(key))unique.set(key,p);});
   return [...unique.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
 }
+function directoryRooms(){return directoryAllRooms().filter(p=>p.status==='waiting');}
 function renderDirectoryRooms(){
   const root=$('roomDirectory');if(!root)return;
   const rooms=directoryRooms();root.innerHTML='';
@@ -174,7 +176,7 @@ async function createRoom(){
   if(code==='تمرینی'){toast('برای ساخت اتاق آنلاین، کدی غیر از «تمرینی» انتخاب کن.');return;}
   if(!await ensureDirectory()){toast('اتصال به فهرست مشترک اتاق‌ها برقرار نشد؛ ساخت اتاق ممکن نیست.');return;}
   const age=$('ageGroup').value,scope=age==='under7'?'preschool':age==='grade5_7'?'grade5_7':'grade3_5';
-  if(directoryRooms().some(p=>p.scope===scope&&p.roomCode===code)){toast('این کد اتاق در حال حاضر استفاده می‌شود؛ کد دیگری انتخاب کن.');return;}
+  if(directoryAllRooms().some(p=>p.scope===scope&&p.roomCode===code)){toast('این کد اتاق در حال حاضر استفاده می‌شود؛ کد دیگری انتخاب کن.');return;}
   roomToken=crypto.randomUUID();
   await joinRoom({host:true});
   if(!online||!isHost){toast('اتاق آنلاین ساخته نشد؛ وضعیت اتصال را بررسی کن.');return;}
@@ -189,7 +191,7 @@ async function joinRoom(options={}){
   applyAgeTheme(ageGroup);
   playerName=$('playerName').value.trim().slice(0,18);
   if(!playerName){toast('لطفاً نام بازیکن را وارد کن.');return;}
-  room=options.room?.roomCode||$('roomCode').value.trim().replace(/\\s/g,'').slice(0,8)||(options.practice?'تمرینی':'');
+  room=options.practice?'تمرینی':(options.room?.roomCode||$('roomCode').value.trim().replace(/\\s/g,'').slice(0,8));
   if(!room){toast('برای ساخت اتاق، کد اتاق را وارد کن.');return;}
   questionCategory=options.room?.questionCategory||$('questionCategory').value||'all';
   $('ageGroup').value=ageGroup;updateCategoryOptions();$('questionCategory').value=questionCategory;$('totalQuestionCount').value=String(totalQuestions);
