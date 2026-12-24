@@ -66,7 +66,7 @@ $('enableNotificationsBtn').onclick=enableRoomNotifications;
 $('joinBtn').onclick=()=>{warmQuestionBank();createRoom();};
 $('practiceBtn').onclick=()=>{warmQuestionBank();joinRoom({practice:true});};
 $('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
-$('startBtn').onclick=startMatch;
+$('startBtn').onclick=async()=>{const btn=$('startBtn');const oldLabel=btn.textContent;btn.disabled=true;btn.textContent='در حال شروع مسابقه...';console.info('[start-match-diagnostic] click received',{online,isHost,presenceReady,ageGroup,questionCategory,totalQuestions});try{await startMatch();console.info('[start-match-diagnostic] startMatch resolved',{matchStarted,questionCount:matchQuestions?.length});}catch(error){console.error('[start-match-diagnostic] startMatch failed',error);toast('شروع مسابقه ناموفق بود: '+(error?.message||String(error)));}finally{btn.disabled=false;btn.textContent=oldLabel;}};
 $('leaveBtn').onclick=leaveRoom;
 $('playAgain').onclick=()=>{show('lobbyScreen');if(online&&isHost)startMatch();else if(!online)startMatch();};
 $('backLobby').onclick=()=>show('lobbyScreen');
