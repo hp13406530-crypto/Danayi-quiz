@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./mascot.webp">
   <link rel="preload" as="image" href="./mascot.webp" fetchpriority="high">
   <link rel="modulepreload" href="./app.js">
-  <link rel="manifest" href="./manifest-v29.json">
+  <link rel="manifest" href="./manifest-v31.json">
   <link rel="icon" href="./mascot.webp" type="image/webp">
   <title>با دانایی؛ دانا شو</title>
   <style>
@@ -195,7 +195,7 @@
       <p class="hint">تعداد انتخاب‌شده توسط سازنده اتاق برای همه شرکت‌کنندگان اعمال می‌شود. برای بازی تمرینی نیز همین انتخاب استفاده می‌شود.</p>
       <p class="hint">برای ساخت اتاق، نام میزبان و کد دلخواه را وارد کن. بازیکنان مهمان، نام خود را در فهرست پایین و کنار دکمه «قبول دعوت» وارد می‌کنند. برای تمرین انفرادی، دکمه تمرین را انتخاب کن.</p>
       <div class="row"><button class="primary" id="joinBtn">🏡 ساخت اتاق</button><button class="soft" id="practiceBtn">🎯 تمرین انفرادی</button><button class="soft" id="backHome">بازگشت</button></div>
-      <p class="hint" id="setupHint">اتاق را بساز؛ بازیکنان از فهرست مشترک درخواست ورود می‌دهند و پس از تأیید میزبان وارد می‌شوند.</p><div class="room-directory-wrap"><h3>🌐 اتاق‌های ساخته‌شده</h3><div id="roomDirectory" class="room-directory"><p class="hint">در حال دریافت فهرست اتاق‌ها…</p></div></div>
+      <p class="hint" id="setupHint">اتاق را بساز؛ بازیکنان از فهرست مشترک درخواست ورود می‌دهند و پس از تأیید میزبان وارد می‌شوند.</p><div class="row"><button class="soft" id="enableNotificationsBtn" type="button">🔔 فعال‌سازی اعلان اتاق‌های جدید</button></div><p class="hint">برای دریافت اعلان حتی هنگام بسته بودن بازی، اجازه اعلان را فعال کن.</p><div class="room-directory-wrap"><h3>🌐 اتاق‌های ساخته‌شده</h3><div id="roomDirectory" class="room-directory"><p class="hint">در حال دریافت فهرست اتاق‌ها…</p></div></div>
     </div>
   </section>
 
@@ -244,7 +244,11 @@
 <div id="toast" class="toast hidden"></div>
 
 <script type="module">
-const CONFIG = { supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co', supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0' };
+const CONFIG = {
+  supabaseUrl: 'https://dckgrbfmwknohcrviauk.supabase.co',
+  supabaseKey: 'sb_publishable_LYr7fJ4zeE1xq-wwVbau_w_8xDqnwX0',
+  vapidPublicKey: 'BBlLmiPtu9oEFesLFeU_IkvWU2sNKsesQUcSslGAPv_6QQ6jxUWlxiAh-GLXCYBsKXVjoxbDG91Ql2dR_DhoB2U'
+};
 import('./app.js').then(({startApp})=>startApp(CONFIG)).catch(error=>console.error('App initialization failed:',error));
 </script>
 </body>
