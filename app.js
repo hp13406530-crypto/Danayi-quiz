@@ -15,11 +15,11 @@ let client=null, channel=null, online=false, playerId=crypto.randomUUID(), playe
 let players={}, scores={}, matchQuestions=[], qIndex=0, currentQ=null, answered=false, timerHandle=null, endAt=0, matchStarted=false, ageGroup='grade3_5', totalQuestions=20, questionCategory='all';
 let requiredAnswerIds=[], questionAnswers=new Set(), questionAdvanceTriggered=false;
 let presenceReady=false;
-let deferredPrompt=null;
+let deferredPrompt=null, pwaWasInstalled=false;
 const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(err=>console.warn('Service worker registration failed:',err));
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب بازی روی گوشی';}});
-window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast('بازی با موفقیت روی گوشی نصب شد!');const b=$('installBtn');if(b){b.textContent='✅ بازی نصب شده است';b.disabled=true;}});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;pwaWasInstalled=true;toast('بازی نصب شد؛ برای فعال‌سازی اعلان‌ها همین دکمه را دوباره بزن.');const b=$('installBtn');if(b){b.textContent='📲 نصب برنامه و فعال‌سازی اعلان‌ها';b.disabled=false;}});
 async function runInstallAndNotifications(button){
   if(!appIsStandalone()){
     if(deferredPrompt){
