@@ -20,14 +20,24 @@ const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matche
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(err=>console.warn('Service worker registration failed:',err));
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب بازی روی گوشی';}});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast('بازی با موفقیت روی گوشی نصب شد!');const b=$('installBtn');if(b){b.textContent='✅ بازی نصب شده است';b.disabled=true;}});
-$('installBtn').onclick=async()=>{
-  try{
-    if(deferredPrompt){const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;toast(choice.outcome==='accepted'?'درخواست نصب تأیید شد.':'نصب لغو شد.');return;}
-    if(typeof navigator.install==='function'){await navigator.install();toast('درخواست نصب به Chrome ارسال شد.');return;}
-    if(appIsStandalone()){toast('بازی در حالت نصب‌شده اجرا شده است.');return;}
-    toast('Chrome هنوز پنجره نصب مستقیم را آماده نکرده است. کمی صبر کن و دوباره بزن؛ اگر پنجره باز نشد، از منوی Chrome گزینه «نصب برنامه» را انتخاب کن.');
-  }catch(err){console.error('Install request failed:',err);toast(err&&err.name==='AbortError'?'درخواست نصب لغو شد.':'Chrome نتوانست نصب را آغاز کند؛ صفحه را تازه‌سازی و دوباره امتحان کن.');}
-};
+async function runInstallAndNotifications(button){
+  if(!appIsStandalone()){
+    if(deferredPrompt){
+      try{const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;
+        if(choice.outcome==='accepted'){toast('نصب تأیید شد. پس از باز شدن برنامه، همین دکمه را برای فعال‌سازی اعلان‌ها بزن.');}
+        else toast('نصب لغو شد؛ هر زمان خواستی دوباره تلاش کن.');
+        return;
+      }catch(error){console.warn('PWA install prompt failed:',error);}
+    }
+    if(typeof navigator.install==='function'){
+      try{await navigator.install();toast('درخواست نصب به Chrome ارسال شد. پس از نصب، همین دکمه را برای فعال‌سازی اعلان‌ها بزن.');return;}catch(error){console.warn('Navigator install failed:',error);}
+    }
+    toast('برای نصب، منوی سه‌نقطه Chrome را باز کن و «نصب برنامه» را بزن. پس از نصب، همین دکمه اعلان‌ها را فعال می‌کند.');
+    return;
+  }
+  await enableRoomNotifications(button);
+}
+$('installBtn').onclick=()=>runInstallAndNotifications($('installBtn'));
 function applyAgeTheme(group){document.body.classList.toggle('age-under7',group==='under7');document.body.classList.toggle('age-school',group!=='under7');const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.setAttribute('content',group==='under7'?'#ff79b5':'#536dfe');}
 applyAgeTheme('grade3_5');
 const previouslyActive=(()=>{try{return sessionStorage.getItem('danayi_last_screen')}catch(e){return null}})();
@@ -62,7 +72,7 @@ function syncHostRoomSettings(){
 }
 $('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();ensureDirectory().then(renderDirectoryRooms);};
 $('backHome').onclick=()=>show('homeScreen');
-$('enableNotificationsBtn').onclick=enableRoomNotifications;
+$('enableNotificationsBtn').onclick=()=>runInstallAndNotifications($('enableNotificationsBtn'));
 $('joinBtn').onclick=()=>{warmQuestionBank();createRoom();};
 $('practiceBtn').onclick=()=>{warmQuestionBank();joinRoom({practice:true});};
 $('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
@@ -83,7 +93,24 @@ async function connectClient(){
 const VAPID_PUBLIC_KEY=CONFIG.vapidPublicKey||'';
 function base64UrlToBytes(value){const padding='='.repeat((4-value.length%4)%4);const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base64),c=>c.charCodeAt(0));}
 async function ensurePushIdentity(){client=client||await connectClient();if(!client)throw new Error('Push service unavailable');let {data:{session}}=await client.auth.getSession();if(!session){const {data,error}=await client.auth.signInAnonymously();if(error)throw error;session=data.session;}if(!session?.access_token)throw new Error('No device session');return session;}
-async function enableRoomNotifications(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('این مرورگر از اعلان نصب‌شده پشتیبانی نمی‌کند.');return;}if(!VAPID_PUBLIC_KEY){toast('کلید اعلان هنوز در نسخه آزمایشی تنظیم نشده است.');return;}try{const permission=await Notification.requestPermission();if(permission!=='granted'){toast('اجازه اعلان داده نشد.');return;}const session=await ensurePushIdentity();const registration=await navigator.serviceWorker.ready;let subscription=await registration.pushManager.getSubscription();if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(VAPID_PUBLIC_KEY)});const {error}=await client.functions.invoke('room-push',{body:{action:'register',subscription:subscription.toJSON()},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;toast('اعلان اتاق‌های جدید فعال شد. 🔔');const button=$('enableNotificationsBtn');if(button){button.textContent='🔔 اعلان اتاق‌ها فعال است';button.disabled=true;}}catch(error){console.error('Push subscription failed:',error);toast('فعال‌سازی اعلان انجام نشد؛ تنظیمات سرویس را بررسی کن.');}}
+async function enableRoomNotifications(button){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('این مرورگر از اعلان‌های فوری پشتیبانی نمی‌کند.');return;}
+  if(!VAPID_PUBLIC_KEY){toast('تنظیمات اعلان در دسترس نیست؛ لطفاً بعداً تلاش کن.');return;}
+  try{
+    let permission=Notification.permission;
+    if(permission==='default')permission=await Notification.requestPermission();
+    if(permission==='denied'){toast('اجازه اعلان قبلاً رد شده است؛ از تنظیمات سایت در Chrome، اعلان‌ها را مجاز کن.');return;}
+    if(permission!=='granted'){toast('برای دریافت اعلان اتاق‌های جدید، اجازه اعلان را تأیید کن.');return;}
+    const session=await ensurePushIdentity();
+    const registration=await navigator.serviceWorker.ready;
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(VAPID_PUBLIC_KEY)});
+    const {error}=await client.functions.invoke('room-push',{body:{action:'register',subscription:subscription.toJSON()},headers:{Authorization:'Bearer '+session.access_token}});
+    if(error)throw error;
+    toast('نصب برنامه و فعال‌سازی اعلان‌ها با موفقیت انجام شد. 🔔');
+    document.querySelectorAll('[data-install-push]').forEach(b=>{b.textContent='✅ اعلان‌ها فعال هستند';b.disabled=true;});
+  }catch(error){console.error('Push subscription failed:',error);toast('فعال‌سازی اعلان انجام نشد؛ اتصال اینترنت و تنظیمات گوشی را بررسی کن.');}
+}
 async function sendRoomCreatedPush(info){try{const session=await ensurePushIdentity();const {error}=await client.functions.invoke('room-push',{body:{action:'room-created',roomToken:info.roomToken,roomCode:info.roomCode,hostName:info.hostName},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;}catch(error){console.warn('Room push notification could not be sent:',error);}}
 let directoryChannel=null, directoryReady=false, directoryPromise=null, roomToken=null, roomHostId=null, pendingRoomRequests={};
 let advertisedRoom=null, approvedJoin=null;
