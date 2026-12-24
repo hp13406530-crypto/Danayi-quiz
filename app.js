@@ -18,24 +18,29 @@ let presenceReady=false;
 let deferredPrompt=null, pwaWasInstalled=false;
 const appIsStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(err=>console.warn('Service worker registration failed:',err));
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب بازی روی گوشی';}});
-window.addEventListener('appinstalled',()=>{deferredPrompt=null;pwaWasInstalled=true;toast('بازی نصب شد؛ برای فعال‌سازی اعلان‌ها همین دکمه را دوباره بزن.');const b=$('installBtn');if(b){b.textContent='📲 نصب برنامه و فعال‌سازی اعلان‌ها';b.disabled=false;}});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b){b.disabled=false;b.dataset.installReady='true';b.textContent='📲 نصب برنامه و فعال‌سازی اعلان‌ها';}});
+let installPushFlowPromise=null;
+function activateNotificationsAfterInstall(button){
+  if(!installPushFlowPromise)installPushFlowPromise=enableRoomNotifications(button).finally(()=>{if(Notification.permission!=='granted')installPushFlowPromise=null;});
+  return installPushFlowPromise;
+}
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;pwaWasInstalled=true;const b=$('installBtn');if(b)b.textContent='📲 نصب برنامه و فعال‌سازی اعلان‌ها';activateNotificationsAfterInstall(b);});
 async function runInstallAndNotifications(button){
   if(!appIsStandalone()){
     if(deferredPrompt){
       try{const promptEvent=deferredPrompt;deferredPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;
-        if(choice.outcome==='accepted'){toast('نصب تأیید شد. پس از باز شدن برنامه، همین دکمه را برای فعال‌سازی اعلان‌ها بزن.');}
+        if(choice.outcome==='accepted'){toast('نصب تأیید شد؛ اکنون اجازه اعلان‌ها را نیز تأیید کن.');await activateNotificationsAfterInstall(button);}
         else toast('نصب لغو شد؛ هر زمان خواستی دوباره تلاش کن.');
         return;
       }catch(error){console.warn('PWA install prompt failed:',error);}
     }
     if(typeof navigator.install==='function'){
-      try{await navigator.install();toast('درخواست نصب به Chrome ارسال شد. پس از نصب، همین دکمه را برای فعال‌سازی اعلان‌ها بزن.');return;}catch(error){console.warn('Navigator install failed:',error);}
+      try{await navigator.install();toast('درخواست نصب به Chrome ارسال شد. پس از تأیید نصب، درخواست اجازه اعلان‌ها نمایش داده می‌شود.');return;}catch(error){console.warn('Navigator install failed:',error);}
     }
-    toast('برای نصب، منوی سه‌نقطه Chrome را باز کن و «نصب برنامه» را بزن. پس از نصب، همین دکمه اعلان‌ها را فعال می‌کند.');
+    toast('برای نصب، منوی سه‌نقطه Chrome را باز کن و «نصب برنامه» را انتخاب کن. پس از نصب، درخواست اجازه اعلان‌ها به‌صورت خودکار تلاش می‌شود.');
     return;
   }
-  await enableRoomNotifications(button);
+  await activateNotificationsAfterInstall(button);
 }
 $('installBtn').onclick=()=>runInstallAndNotifications($('installBtn'));
 function applyAgeTheme(group){document.body.classList.toggle('age-under7',group==='under7');document.body.classList.toggle('age-school',group!=='under7');const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.setAttribute('content',group==='under7'?'#ff79b5':'#536dfe');}
