@@ -77,7 +77,6 @@ function syncHostRoomSettings(){
 }
 $('playNoInstall').onclick=()=>{show('joinScreen');warmQuestionBank();ensureDirectory().then(renderDirectoryRooms);};
 $('backHome').onclick=()=>show('homeScreen');
-$('enableNotificationsBtn').onclick=()=>runInstallAndNotifications($('enableNotificationsBtn'));
 $('joinBtn').onclick=()=>{warmQuestionBank();createRoom();};
 $('practiceBtn').onclick=()=>{warmQuestionBank();joinRoom({practice:true});};
 $('copyRoom').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('کد اتاق کپی شد.'));
